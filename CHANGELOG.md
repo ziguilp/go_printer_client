@@ -5,6 +5,10 @@
 ## [Unreleased]
 
 ### Added
+- Phase 3 任务调度与持久化：状态机（8 态）、幂等提交、每打印机串行调度、
+  提交前安全重试（已提交禁止重发）、重启恢复（UNKNOWN 诚实标记）、
+  filestore（UUID 存储名/穿越防护/TTL 清理）、事件总线、审计日志。
+  调度器端到端测试（完成/幂等/失败重试/取消/恢复/UNKNOWN）全部通过。
 - Phase 2 跨平台打印引擎：
   - PrinterDriver 统一接口与注册表；打印机/能力/参数模型。
   - winspool 驱动：枚举、RAW、GDI 图像、GDI 文本（原生 CJK）、能力检测（编译验证）。

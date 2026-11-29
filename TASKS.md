@@ -46,19 +46,19 @@
 - [x] 2.14 document：文本打印排版（Windows GDI 原生 CJK；CUPS 直通；IPP Latin-1 转 PDF，超限明确报错）
 - [x] 2.15 document：RAW 指令（ESC/POS、ZPL、TSPL）直通与打印测试页
 
-## Phase 3 任务调度与持久化（0/11）
+## Phase 3 任务调度与持久化（11/11）
 
-- [ ] 3.1 Job 数据模型与状态机（RECEIVED/QUEUED/PRINTING/SUBMITTED/COMPLETED/FAILED/CANCELLED/UNKNOWN）
-- [ ] 3.2 SQLite 任务持久化
-- [ ] 3.3 幂等键与重复提交防护
-- [ ] 3.4 每台打印机独立调度队列
-- [ ] 3.5 任务取消
-- [ ] 3.6 安全重试策略（已提交任务禁止无条件自动重试）
-- [ ] 3.7 服务重启恢复（无法判定结果标记 UNKNOWN）
-- [ ] 3.8 filestore 上传文件存储与目录穿越防护
-- [ ] 3.9 文件清理策略（TTL 定时清理）
-- [ ] 3.10 事件总线（任务/打印机状态变更）
-- [ ] 3.11 审计日志
+- [x] 3.1 Job 数据模型与状态机（RECEIVED/QUEUED/PRINTING/SUBMITTED/COMPLETED/FAILED/CANCELLED/UNKNOWN）
+- [x] 3.2 SQLite 任务持久化
+- [x] 3.3 幂等键与重复提交防护（唯一约束 + 冲突返回既有任务）
+- [x] 3.4 每台打印机独立调度队列（串行工作协程 + 周期巡检兜底）
+- [x] 3.5 任务取消（排队直接取消；已提交走驱动取消）
+- [x] 3.6 安全重试策略（仅提交前失败重试，退避 1s/5s/15s，已提交禁止重发）
+- [x] 3.7 服务重启恢复（PRINTING→UNKNOWN；SUBMITTED 恢复轮询；RECEIVED 重入队）
+- [x] 3.8 filestore 上传文件存储与目录穿越防护（UUID 存储名 + 严格校验）
+- [x] 3.9 文件清理策略（TTL 定时清理，活跃任务引用保护）
+- [x] 3.10 事件总线（任务/打印机状态变更，慢消费者丢弃）
+- [x] 3.11 审计日志
 
 ## Phase 4 本地与局域网服务（0/13）
 
