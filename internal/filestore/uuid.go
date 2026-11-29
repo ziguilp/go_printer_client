@@ -5,8 +5,8 @@ import (
 	"fmt"
 )
 
-// newUUID 生成 RFC 4122 v4 UUID（crypto/rand）。
-func newUUID() string {
+// NewUUID 生成 RFC 4122 v4 UUID（crypto/rand）。
+func NewUUID() string {
 	var b [16]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		panic("filestore: 随机源不可用: " + err.Error())

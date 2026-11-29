@@ -60,21 +60,21 @@
 - [x] 3.10 事件总线（任务/打印机状态变更，慢消费者丢弃）
 - [x] 3.11 审计日志
 
-## Phase 4 本地与局域网服务（0/13）
+## Phase 4 本地与局域网服务（13/13）
 
-- [ ] 4.1 HTTP 服务框架（net/http 路由与中间件）
-- [ ] 4.2 Local Mode（默认 127.0.0.1:17890，禁止局域网访问）
-- [ ] 4.3 LAN Mode（监听地址/网络接口选择）
-- [ ] 4.4 首次启动管理员初始化
-- [ ] 4.5 API Token 认证与权限模型
-- [ ] 4.6 客户端配对（二维码/配对码）与权限撤销
-- [ ] 4.7 打印机级别访问控制 + RAW 打印独立授权
-- [ ] 4.8 HTTPS（自签名证书自动生成）
-- [ ] 4.9 CORS 白名单 / WebSocket Origin 校验 / Host 校验（DNS Rebinding 防护）
-- [ ] 4.10 CSRF 防护与请求频率限制
-- [ ] 4.11 WebSocket 事件推送
-- [ ] 4.12 mDNS 服务发现（离线局域网）
-- [ ] 4.13 手机连接二维码 API 与明文 HTTP 风险提示
+- [x] 4.1 HTTP 服务框架（net/http 路由与中间件）
+- [x] 4.2 Local Mode（默认 127.0.0.1:17890，禁止局域网访问）
+- [x] 4.3 LAN Mode（监听地址/网络接口选择）
+- [x] 4.4 首次启动管理员初始化
+- [x] 4.5 API Token 认证与权限模型（admin/operator/client，bcrypt+SHA-256）
+- [x] 4.6 客户端配对（二维码/配对码）与权限撤销（一次性码、级联 ACL 清理）
+- [x] 4.7 打印机级别访问控制 + RAW 打印独立授权
+- [x] 4.8 HTTPS（自签名证书自动生成，SAN 覆盖 LAN IP/mDNS 名）— 实测热重启通过
+- [x] 4.9 CORS 白名单 / WebSocket Origin 校验 / Host 校验（DNS Rebinding 防护）
+- [x] 4.10 CSRF 防护（Bearer-only 无 Cookie + 跨站写拒绝）与请求频率限制
+- [x] 4.11 WebSocket 事件推送（ACL 过滤、心跳、慢消费者保护）
+- [x] 4.12 mDNS 服务发现（_print-agent._tcp 广播 + 打印机浏览）
+- [x] 4.13 手机连接二维码 API 与明文 HTTP 风险提示
 
 ## Phase 5 Web UI 与 SDK（0/11）
 

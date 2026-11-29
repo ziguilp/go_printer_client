@@ -48,7 +48,7 @@ func New(dir string, db *storage.DB, ttl time.Duration) (*Store, error) {
 
 // Save 保存上传流。maxSize 限制写入字节数（超限报错并清理残留）。
 func (s *Store) Save(r io.Reader, originalName, mime string, maxSize int64) (*File, error) {
-	id := newUUID()
+	id := NewUUID()
 	stored := id + ".bin"
 	path := filepath.Join(s.dir, stored)
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)

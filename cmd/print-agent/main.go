@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	"github.com/print-agent/print-agent/internal/app"
@@ -58,8 +59,13 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	// 未指定配置文件时默认使用数据目录内 config.json（设置持久化）
+	cfgPath := *configPath
+	if cfgPath == "" {
+		cfgPath = filepath.Join(cfg.DataDir, "config.json")
+	}
 
-	a, err := app.New(cfg)
+	a, err := app.New(cfg, cfgPath, version)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -71,7 +77,8 @@ func main() {
 	defer stop()
 
 	a.Logger.Info("Print Agent 启动", "version", version, "listen", cfg.ListenAddr(), "mode", cfg.Mode)
-	// HTTP/HTTPS 服务在 Phase 4 注入；此处保持生命周期阻塞
-	app.WaitForShutdown(ctx)
-	a.Logger.Info("Print Agent 已退出")
+	if err := a.Run(ctx); err != nil {
+		a.Logger.Error("服务异常退出", "err", err)
+		os.Exit(1)
+	}
 }

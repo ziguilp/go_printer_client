@@ -5,6 +5,15 @@
 ## [Unreleased]
 
 ### Added
+- Phase 4 本地与局域网服务：
+  - REST API（打印机/任务/客户端/Token/设置/审计/发现/连接信息），OpenAPI 风格统一响应。
+  - 管理员初始化、bcrypt 密码、Bearer Token（SHA-256 存储）、三级角色权限。
+  - 一次性配对码 + 客户端 ACL（RAW 独立授权）+ 撤销级联。
+  - HTTPS 自签名证书（SAN 覆盖 LAN IP/mDNS），设置热重启实测通过。
+  - Host 校验（DNS Rebinding）、CORS 白名单、WS Origin 校验、认证限流、Bearer-only CSRF 防护。
+  - WebSocket 事件推送（ACL 过滤）、mDNS 广播与打印机浏览、连接二维码（PNG）。
+  - 集成测试：全流程/配对/ACL/Host/格式拒绝/限流/设置重启/WS 事件全部通过；
+    真实服务冒烟：系统打印机自动同步、mock 打印 COMPLETED、真机能力查询、HTTPS 切换。
 - Phase 3 任务调度与持久化：状态机（8 态）、幂等提交、每打印机串行调度、
   提交前安全重试（已提交禁止重发）、重启恢复（UNKNOWN 诚实标记）、
   filestore（UUID 存储名/穿越防护/TTL 清理）、事件总线、审计日志。
