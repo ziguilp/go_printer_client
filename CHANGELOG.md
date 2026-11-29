@@ -5,6 +5,11 @@
 ## [Unreleased]
 
 ### Added
+- Phase 5 Web UI 与 SDK：
+  - Vue 3 + TS + Vite 4 响应式管理界面（8 页面，移动端底部导航，零 CDN，196KB）。
+  - go:embed 嵌入，实测静态资源与 SPA 路由正常。
+  - JavaScript SDK（零依赖，上传进度/幂等/WS 重连/等待终态）+ Go SDK（端到端实测通过）。
+  - OpenAPI 3.0 完整规范；JS/PHP/Python/Swift/Kotlin 调用示例。
 - Phase 4 本地与局域网服务：
   - REST API（打印机/任务/客户端/Token/设置/审计/发现/连接信息），OpenAPI 风格统一响应。
   - 管理员初始化、bcrypt 密码、Bearer Token（SHA-256 存储）、三级角色权限。

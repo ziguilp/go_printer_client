@@ -1,0 +1,817 @@
+openapi: 3.0.3
+info:
+  title: Print Agent API
+  description: |
+    Print Agent 跨平台局域网打印代理 REST API。
+    认证：Authorization: Bearer <token>（无 Cookie）。
+    成功响应统一包裹 {"data": ...}；错误响应 {"error":{"code","message"}}。
+  version: 1.0.0
+  license:
+    name: Apache-2.0
+servers:
+  - url: http://127.0.0.1:17890
+    description: Local Mode 默认地址
+  - url: https://print-agent.local:17890
+    description: LAN Mode（HTTPS + mDNS）
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/v1/health:
+    get:
+      summary: 健康检查（公开）
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, example: ok }
+                      version: { type: string }
+                      mode: { type: string, enum: [local, lan] }
+                      tls: { type: boolean }
+
+  /api/v1/setup/status:
+    get:
+      summary: 初始化状态（公开）
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      initialized: { type: boolean }
+
+  /api/v1/setup/init:
+    post:
+      summary: 首次启动管理员初始化（仅未初始化时）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, minLength: 3 }
+                password: { type: string, minLength: 8 }
+      responses:
+        "201":
+          description: 初始化成功，返回管理员会话 Token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string }
+                      role: { type: string, example: admin }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /api/v1/auth/login:
+    post:
+      summary: 管理员登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string }
+                      role: { type: string }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+
+  /api/v1/auth/pair:
+    post:
+      summary: 客户端配对（配对码换取客户端 Token，一次性）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, example: "123456" }
+                name: { type: string, example: iPhone }
+      responses:
+        "201":
+          description: 配对成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string }
+                      client_id: { type: string }
+                      role: { type: string, example: client }
+                      expires_in_hours: { type: integer }
+        "401": { $ref: "#/components/responses/Error" }
+
+  /api/v1/printers:
+    get:
+      summary: 打印机列表（客户端仅返回已授权）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Printer" }
+    post:
+      summary: 添加网络打印机（admin）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, driver]
+              properties:
+                name: { type: string }
+                driver: { type: string, enum: [raw, ipp, mock] }
+                uri: { type: string, example: "ipp://192.168.1.50:631/ipp/print" }
+                config: { $ref: "#/components/schemas/PrinterConfig" }
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Printer" }
+
+  /api/v1/printers/rescan:
+    post:
+      summary: 重新枚举系统打印机（admin）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      added: { type: integer }
+
+  /api/v1/printers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PrinterId"
+    get:
+      summary: 打印机详情
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Printer" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: 更新打印机（admin，启用/禁用/改名）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Printer" }
+    delete:
+      summary: 删除网络打印机（admin）
+      responses:
+        "200": { description: 已删除 }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /api/v1/printers/{id}/capabilities:
+    parameters:
+      - $ref: "#/components/parameters/PrinterId"
+    get:
+      summary: 实时能力查询
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Capabilities" }
+        "502": { $ref: "#/components/responses/Error" }
+
+  /api/v1/printers/{id}/test-page:
+    parameters:
+      - $ref: "#/components/parameters/PrinterId"
+    post:
+      summary: 打印测试页
+      responses:
+        "202":
+          description: 已接收
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Job" }
+
+  /api/v1/printers/{id}/acl:
+    parameters:
+      - $ref: "#/components/parameters/PrinterId"
+    get:
+      summary: 打印机 ACL 列表（admin）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ACL" }
+
+  /api/v1/printers/{id}/acl/{client_id}:
+    parameters:
+      - $ref: "#/components/parameters/PrinterId"
+      - name: client_id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      summary: 设置客户端权限（admin，RAW 独立授权）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                can_print: { type: boolean }
+                can_raw: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ACL" }
+
+  /api/v1/jobs:
+    post:
+      summary: 创建打印任务（multipart/form-data）
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, printer_id]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF/PNG/JPEG/文本/RAW 指令文件
+                printer_id: { type: string }
+                options:
+                  type: string
+                  description: JSON 打印参数
+                  example: '{"copies":1,"media":"a4","sides":"one-sided","raw":false}'
+                copies: { type: string }
+                idempotency_key:
+                  type: string
+                  description: 幂等键（重复提交返回同一任务）
+      responses:
+        "202":
+          description: 已接收
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Job" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+    get:
+      summary: 任务列表
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: printer_id
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 500 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Job" }
+
+  /api/v1/jobs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: 任务详情
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Job" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /api/v1/jobs/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: 取消任务
+      responses:
+        "200":
+          description: 已取消
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Job" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /api/v1/clients:
+    get:
+      summary: 配对客户端列表（admin）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Client" }
+
+  /api/v1/clients/pairing-code:
+    post:
+      summary: 生成配对码（admin，10 分钟有效，一次性）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                printers:
+                  type: array
+                  items: { type: string }
+                  description: 授权打印机 ID；["*"] 表示全部
+                raw: { type: boolean }
+                ttl_hours: { type: integer }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      code: { type: string }
+                      expires_at: { type: string, format: date-time }
+                      scope: { type: object }
+
+  /api/v1/clients/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      summary: 撤销客户端（admin，级联清理 ACL）
+      responses:
+        "200": { description: 已撤销 }
+
+  /api/v1/tokens:
+    get:
+      summary: API Token 列表（admin）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/TokenInfo" }
+    post:
+      summary: 创建 API Token（admin）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                role: { type: string, enum: [operator, admin] }
+                raw_allowed: { type: boolean }
+                ttl_hours: { type: integer }
+      responses:
+        "201":
+          description: 创建成功（明文 Token 仅此次返回）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string }
+                      name: { type: string }
+                      role: { type: string }
+
+  /api/v1/tokens/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      summary: 撤销 Token（admin）
+      responses:
+        "200": { description: 已撤销 }
+
+  /api/v1/settings:
+    get:
+      summary: 当前设置（admin）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Settings" }
+    patch:
+      summary: 修改设置（admin，监听变更触发热重启）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [local, lan] }
+                host: { type: string }
+                port: { type: integer }
+                tls_enabled: { type: boolean }
+                mdns_enabled: { type: boolean }
+                cors_allow_origins:
+                  type: array
+                  items: { type: string }
+                log_level: { type: string, enum: [debug, info, warn, error] }
+                auto_start: { type: boolean }
+      responses:
+        "200":
+          description: 已保存
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      saved: { type: boolean }
+                      restart_required: { type: boolean }
+
+  /api/v1/audit:
+    get:
+      summary: 审计日志（admin）
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 1000 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/AuditEntry" }
+
+  /api/v1/discovery/printers:
+    get:
+      summary: 局域网打印机自动发现（admin，mDNS 浏览约 4 秒）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DiscoveredPrinter" }
+
+  /api/v1/connect/info:
+    get:
+      summary: 连接信息（手机扫码页）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      mode: { type: string }
+                      urls:
+                        type: array
+                        items: { type: string }
+                      tls: { type: boolean }
+                      mdns_name: { type: string }
+                      security_warning:
+                        type: string
+                        description: LAN 明文 HTTP 时的风险提示
+
+  /api/v1/connect/qr:
+    get:
+      summary: 手机连接二维码（PNG 320x320）
+      parameters:
+        - name: url
+          in: query
+          schema: { type: string }
+          description: 可选，仅允许本服务已公布地址
+      responses:
+        "200":
+          description: PNG 图像
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+
+  /api/v1/events:
+    get:
+      summary: WebSocket 事件流（Upgrade）
+      description: |
+        认证：Authorization 头或 ?token= 查询参数。
+        事件：{"type":"connected"}、{"type":"job.status","job_id","printer_id","status","time"}。
+        客户端仅接收已授权打印机的事件。
+      parameters:
+        - name: token
+          in: query
+          schema: { type: string }
+      responses:
+        "101": { description: Switching Protocols }
+        "401": { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    PrinterId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Error:
+      description: 统一错误响应
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+  schemas:
+    Printer:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        driver: { type: string, enum: [winspool, cups, raw, ipp, mock] }
+        uri: { type: string }
+        config: { $ref: "#/components/schemas/PrinterConfig" }
+        capabilities: { $ref: "#/components/schemas/Capabilities" }
+        is_system: { type: boolean }
+        enabled: { type: boolean }
+    PrinterConfig:
+      type: object
+      properties:
+        host: { type: string }
+        port: { type: integer }
+        queue: { type: string }
+        insecure_skip_verify: { type: boolean }
+        device_uri: { type: string }
+    Capabilities:
+      type: object
+      properties:
+        formats:
+          type: array
+          items: { type: string }
+        media:
+          type: array
+          items: { type: string }
+        sides:
+          type: array
+          items: { type: string }
+        color: { type: boolean }
+        resolutions:
+          type: array
+          items: { type: string }
+        copies_max: { type: integer }
+        make_model: { type: string }
+        state: { type: string, enum: [idle, processing, stopped, offline, ""] }
+        state_reason:
+          type: array
+          items: { type: string }
+        accepting: { type: boolean }
+    Job:
+      type: object
+      properties:
+        id: { type: string }
+        printer_id: { type: string }
+        idempotency_key: { type: string }
+        status:
+          type: string
+          enum: [RECEIVED, QUEUED, PRINTING, SUBMITTED, COMPLETED, FAILED, CANCELLED, UNKNOWN]
+        document_name: { type: string }
+        document_format: { type: string }
+        file_id: { type: string }
+        options: { $ref: "#/components/schemas/JobOptions" }
+        copies: { type: integer }
+        error: { type: string }
+        driver_job_id: { type: string }
+        retry_count: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        submitted_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time }
+    JobOptions:
+      type: object
+      properties:
+        media: { type: string, example: a4 }
+        sides: { type: string, example: one-sided }
+        color: { type: boolean }
+        resolution: { type: string, example: 600dpi }
+        fit_page: { type: boolean }
+        raw: { type: boolean }
+        hold: { type: boolean }
+    ACL:
+      type: object
+      properties:
+        printer_id: { type: string }
+        client_id: { type: string }
+        can_print: { type: boolean }
+        can_raw: { type: boolean }
+    Client:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        paired_at: { type: string }
+        expires_at: { type: string }
+        last_seen_at: { type: string }
+        revoked: { type: boolean }
+    TokenInfo:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        role: { type: string }
+        created_at: { type: string }
+        last_used_at: { type: string }
+        expires_at: { type: string }
+        raw_allowed: { type: boolean }
+        revoked: { type: boolean }
+    Settings:
+      type: object
+      properties:
+        mode: { type: string }
+        host: { type: string }
+        port: { type: integer }
+        data_dir: { type: string }
+        tls_enabled: { type: boolean }
+        mdns_enabled: { type: boolean }
+        cors_allow_origins:
+          type: array
+          items: { type: string }
+        log_level: { type: string }
+        file_ttl_hours: { type: integer }
+        max_upload_mb: { type: integer }
+        auto_start: { type: boolean }
+    AuditEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        ts: { type: string }
+        actor: { type: string }
+        action: { type: string }
+        resource: { type: string }
+        detail: { type: string }
+        ip: { type: string }
+    DiscoveredPrinter:
+      type: object
+      properties:
+        name: { type: string }
+        host: { type: string }
+        port: { type: integer }
+        type: { type: string, enum: [ipp, ipps, raw] }
+        queue: { type: string }
+        make_model: { type: string }

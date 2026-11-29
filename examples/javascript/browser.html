@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Print Agent SDK 浏览器示例</title>
+</head>
+<body>
+  <h1>Print Agent 浏览器打印示例</h1>
+  <p>Token: <input id="token" size="50" placeholder="API Token"></p>
+  <p>打印机: <select id="printer"></select></p>
+  <p><input type="file" id="file" accept=".pdf,.png,.jpg,.txt"></p>
+  <button id="print">打印</button>
+  <pre id="log"></pre>
+
+  <script type="module">
+    import { PrintAgent } from '../../sdk/javascript/index.js';
+    const log = (m) => document.getElementById('log').textContent += m + '\n';
+    const client = new PrintAgent({ baseUrl: location.origin });
+
+    document.getElementById('token').addEventListener('change', async (e) => {
+      client.setToken(e.target.value);
+      const printers = await client.printers.list();
+      const sel = document.getElementById('printer');
+      sel.innerHTML = printers.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+      // 事件订阅
+      client.events((ev) => log('事件: ' + JSON.stringify(ev)));
+    });
+
+    document.getElementById('print').addEventListener('click', async () => {
+      const file = document.getElementById('file').files[0];
+      if (!file) return log('请先选择文件');
+      try {
+        const job = await client.jobs.create({
+          file,
+          printerId: document.getElementById('printer').value,
+          options: { copies: 1 },
+          idempotencyKey: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          onProgress: (pct) => log('上传进度: ' + pct + '%'),
+        });
+        log('任务: ' + job.id);
+        const final = await client.jobs.wait(job.id);
+        log('结果: ' + final.status + ' ' + (final.error || ''));
+      } catch (e) {
+        log('错误: ' + e.code + ' ' + e.message);
+      }
+    });
+  </script>
+</body>
+</html>

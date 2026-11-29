@@ -76,19 +76,19 @@
 - [x] 4.12 mDNS 服务发现（_print-agent._tcp 广播 + 打印机浏览）
 - [x] 4.13 手机连接二维码 API 与明文 HTTP 风险提示
 
-## Phase 5 Web UI 与 SDK（0/11）
+## Phase 5 Web UI 与 SDK（11/11）
 
-- [ ] 5.1 Vue 3 + TypeScript + Vite 前端工程
-- [ ] 5.2 Go embed 嵌入 Web UI
-- [ ] 5.3 初始化/登录页
-- [ ] 5.4 仪表盘（服务状态/模式/地址）
-- [ ] 5.5 打印机管理页
-- [ ] 5.6 打印任务页（状态/取消/重试）
-- [ ] 5.7 文件上传打印页（移动端适配）
-- [ ] 5.8 客户端配对管理 + 扫码连接页
-- [ ] 5.9 设置页（运行模式/HTTPS/自动启动）
-- [ ] 5.10 JavaScript SDK + Go SDK
-- [ ] 5.11 OpenAPI 规范 + JS/PHP/Python/Swift/Kotlin 示例
+- [x] 5.1 Vue 3 + TypeScript + Vite 前端工程（Vite 4 兼容 Node 16，零 CDN）
+- [x] 5.2 Go embed 嵌入 Web UI（构建产物 196KB，已实测服务）
+- [x] 5.3 初始化/登录页
+- [x] 5.4 仪表盘（服务状态/模式/地址/安全警告条）
+- [x] 5.5 打印机管理页（rescan/添加/能力/测试页/启停/ACL）
+- [x] 5.6 打印任务页（状态徽章/筛选/取消/WS 实时刷新）
+- [x] 5.7 文件上传打印页（拖拽/XHR 进度/幂等键/移动端适配）
+- [x] 5.8 客户端配对管理 + 扫码连接页（配对码/二维码/Token 管理）
+- [x] 5.9 设置页（模式/TLS/mDNS/CORS/热重启提示）
+- [x] 5.10 JavaScript SDK + Go SDK（Go SDK 端到端实测通过）
+- [x] 5.11 OpenAPI 规范 + JS/PHP/Python/Swift/Kotlin 示例
 
 ## Phase 6 原生应用及安装部署（0/12）
 

@@ -1,0 +1,10 @@
+{
+  "name": "@print-agent/sdk",
+  "version": "1.0.0",
+  "description": "Print Agent JavaScript SDK（零依赖，浏览器/Node 18+）",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "Apache-2.0",
+  "files": ["index.js", "index.d.ts", "README.md"]
+}
