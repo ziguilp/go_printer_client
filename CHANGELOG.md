@@ -1,0 +1,18 @@
+# Changelog
+
+本项目遵循语义化版本。格式参考 Keep a Changelog。
+
+## [Unreleased]
+
+### Added
+- Phase 0 技术可行性验证：
+  - Windows Spooler（winspool.drv）纯 syscall 绑定：枚举/RAW/GDI 图像打印/能力检测（双架构编译验证）。
+  - pdfium 动态加载渲染层（purego，无 cgo，六平台），本机渲染实测通过。
+  - 纯 Go IPP/1.1 协议栈与客户端（Print-Job/Get-Printer-Attributes/Get-Job-Attributes/Cancel-Job，IPPS、Unix socket）。
+  - RAW TCP 9100 与 IPP mock 端到端探针；macOS 真机 CUPS 枚举/属性/挂起提交/取消验证。
+  - 六平台（win/mac/linux × amd64/arm64）交叉编译验证。
+  - 第三方依赖许可证审查（全部宽松许可）。
+- 项目骨架：AGENTS.md、TASKS.md（95 项）、LICENSE（Apache-2.0）、Makefile。
+
+### Fixed
+- IPP end-of-attributes 标签修正为 0x03（RFC 8010），修复 cupsd「无效的群组标记」拒绝。

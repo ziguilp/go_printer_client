@@ -1,0 +1,124 @@
+# Print Agent V1.0 — TASKS.md
+
+> 进度统计：95 项任务。状态标记：`[ ]` 未开始 / `[x]` 完成 / `[~]` 部分完成 / `[B]` 受阻（附原因）。
+> 无法真实硬件验证的项标记 **NOT TESTED** 并在 docs/testing.md 提供人工验证步骤。
+> 每完成一个 Phase：更新本文件、CHANGELOG.md、TEST_REPORT.md，并执行格式化/静态检查/构建验证。
+
+## Phase 0 技术可行性验证（8/8）
+
+- [x] 0.1 验证 Windows Spooler 打印（winspool.drv API 绑定与交叉编译）— 编译通过，运行 NOT TESTED
+- [x] 0.2 验证 Windows PDF 渲染与 GDI 打印（pdfium 动态加载方案）— 渲染实测通过，GDI 运行 NOT TESTED
+- [x] 0.3 验证 macOS CUPS 打印（本机 lp/lpstat 实测）— 真机通过（含 USB 打印机，挂起任务不出纸）
+- [x] 0.4 验证 Linux CUPS 打印（lp/lpstat 命令协议）— NOT TESTED，人工步骤见 docs/testing.md
+- [x] 0.5 验证 RAW TCP 和 IPP/IPPS（本地 mock 服务端到端）— 通过（含真实 CUPS IPP 查询）
+- [x] 0.6 验证 iOS 和 Android 局域网访问 — NOT TESTED，人工步骤见 docs/testing.md
+- [x] 0.7 验证 AMD64/ARM64 构建（六平台交叉编译）— 全部通过
+- [x] 0.8 审查第三方依赖许可证 — 全部宽松许可，见 docs/phase0-feasibility.md
+
+## Phase 1 基础项目框架（0/10）
+
+- [ ] 1.1 go.mod 与模块初始化
+- [ ] 1.2 项目目录结构与 Build Tags 规范
+- [ ] 1.3 配置模块（默认值/配置文件/环境变量/命令行）
+- [ ] 1.4 结构化日志（log/slog）
+- [ ] 1.5 SQLite 存储层（modernc.org/sqlite，纯 Go 无 cgo）
+- [ ] 1.6 数据库 Migration 框架与初始 Schema
+- [ ] 1.7 应用生命周期（启动/优雅退出/信号处理）
+- [ ] 1.8 统一错误模型与 API 响应格式
+- [ ] 1.9 Makefile 与版本注入
+- [ ] 1.10 AGENTS.md / TASKS.md / .gitignore / LICENSE
+
+## Phase 2 跨平台打印引擎（0/15）
+
+- [ ] 2.1 PrinterDriver 统一接口与注册表
+- [ ] 2.2 打印机模型与能力描述（纸张/双面/彩色/分辨率）
+- [ ] 2.3 winspool：系统打印机枚举（EnumPrinters）
+- [ ] 2.4 winspool：RAW 打印（StartDocPrinter/WritePrinter）
+- [ ] 2.5 winspool：GDI 图像打印（StartDoc/StartPage/StretchDIBits）
+- [ ] 2.6 pdfium 动态加载与 PDF 渲染（Windows 静默打印）
+- [ ] 2.7 cups：打印机枚举与能力检测（lpstat/lpoptions）
+- [ ] 2.8 cups：文档提交（lp）与任务状态查询
+- [ ] 2.9 raw：RAW TCP 9100 驱动
+- [ ] 2.10 ipp：纯 Go IPP/IPPS 客户端（Print-Job/Get-Printer-Attributes/Get-Job-Attributes）
+- [ ] 2.11 mock：Mock 打印机驱动（测试与演示）
+- [ ] 2.12 document：PDF 处理管线（CUPS/IPP 直通；Windows pdfium 渲染）
+- [ ] 2.13 document：PNG/JPEG 图像处理与排版
+- [ ] 2.14 document：文本打印排版
+- [ ] 2.15 document：RAW 指令（ESC/POS、ZPL、TSPL）直通与打印测试页
+
+## Phase 3 任务调度与持久化（0/11）
+
+- [ ] 3.1 Job 数据模型与状态机（RECEIVED/QUEUED/PRINTING/SUBMITTED/COMPLETED/FAILED/CANCELLED/UNKNOWN）
+- [ ] 3.2 SQLite 任务持久化
+- [ ] 3.3 幂等键与重复提交防护
+- [ ] 3.4 每台打印机独立调度队列
+- [ ] 3.5 任务取消
+- [ ] 3.6 安全重试策略（已提交任务禁止无条件自动重试）
+- [ ] 3.7 服务重启恢复（无法判定结果标记 UNKNOWN）
+- [ ] 3.8 filestore 上传文件存储与目录穿越防护
+- [ ] 3.9 文件清理策略（TTL 定时清理）
+- [ ] 3.10 事件总线（任务/打印机状态变更）
+- [ ] 3.11 审计日志
+
+## Phase 4 本地与局域网服务（0/13）
+
+- [ ] 4.1 HTTP 服务框架（net/http 路由与中间件）
+- [ ] 4.2 Local Mode（默认 127.0.0.1:17890，禁止局域网访问）
+- [ ] 4.3 LAN Mode（监听地址/网络接口选择）
+- [ ] 4.4 首次启动管理员初始化
+- [ ] 4.5 API Token 认证与权限模型
+- [ ] 4.6 客户端配对（二维码/配对码）与权限撤销
+- [ ] 4.7 打印机级别访问控制 + RAW 打印独立授权
+- [ ] 4.8 HTTPS（自签名证书自动生成）
+- [ ] 4.9 CORS 白名单 / WebSocket Origin 校验 / Host 校验（DNS Rebinding 防护）
+- [ ] 4.10 CSRF 防护与请求频率限制
+- [ ] 4.11 WebSocket 事件推送
+- [ ] 4.12 mDNS 服务发现（离线局域网）
+- [ ] 4.13 手机连接二维码 API 与明文 HTTP 风险提示
+
+## Phase 5 Web UI 与 SDK（0/11）
+
+- [ ] 5.1 Vue 3 + TypeScript + Vite 前端工程
+- [ ] 5.2 Go embed 嵌入 Web UI
+- [ ] 5.3 初始化/登录页
+- [ ] 5.4 仪表盘（服务状态/模式/地址）
+- [ ] 5.5 打印机管理页
+- [ ] 5.6 打印任务页（状态/取消/重试）
+- [ ] 5.7 文件上传打印页（移动端适配）
+- [ ] 5.8 客户端配对管理 + 扫码连接页
+- [ ] 5.9 设置页（运行模式/HTTPS/自动启动）
+- [ ] 5.10 JavaScript SDK + Go SDK
+- [ ] 5.11 OpenAPI 规范 + JS/PHP/Python/Swift/Kotlin 示例
+
+## Phase 6 原生应用及安装部署（0/12）
+
+- [ ] 6.1 Windows Service 集成（x/sys/windows/svc）
+- [ ] 6.2 Windows 用户模式运行与开机自启动
+- [ ] 6.3 macOS LaunchAgent（登录后自动启动）
+- [ ] 6.4 macOS LaunchDaemon（可选，权限验证说明）
+- [ ] 6.5 Linux systemd 服务（无桌面环境可用）
+- [ ] 6.6 系统托盘 Manager（独立可选构建，cgo 隔离）
+- [ ] 6.7 Windows NSIS 安装脚本 + 便携版 zip
+- [ ] 6.8 macOS pkg 安装包（pkgbuild）
+- [ ] 6.9 Linux deb/rpm（nfpm）+ tar.gz
+- [ ] 6.10 安装/升级/卸载脚本
+- [ ] 6.11 .goreleaser.yaml + GitHub Actions 构建流水线
+- [ ] 6.12 release 产物清单与 checksums.txt
+
+## Phase 7 测试及正式发布（0/15）
+
+- [ ] 7.1 单元测试（config/auth/job/ipp/document/security 等）
+- [ ] 7.2 集成测试（HTTP API + Mock 打印端到端）
+- [ ] 7.3 RAW TCP / IPP mock 服务端测试
+- [ ] 7.4 gofmt / go vet / staticcheck 静态检查
+- [ ] 7.5 六平台交叉编译验证（win/mac/linux × amd64/arm64）
+- [ ] 7.6 macOS 真机 CUPS 验证
+- [ ] 7.7 安全自检（目录穿越/命令注入/SSRF/CSRF/Host 校验用例）
+- [ ] 7.8 TEST_REPORT.md
+- [ ] 7.9 用户安装使用手册（docs/manual.md）
+- [ ] 7.10 安全说明（docs/security.md）
+- [ ] 7.11 中英文 README
+- [ ] 7.12 CHANGELOG.md
+- [ ] 7.13 THIRD_PARTY_NOTICES.md 与许可证审查
+- [ ] 7.14 SBOM（软件物料清单）
+- [ ] 7.15 发布构建与最终验收
