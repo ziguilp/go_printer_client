@@ -1,0 +1,20 @@
+[Unit]
+Description=Print Agent 打印服务
+Documentation=https://github.com/print-agent/print-agent
+After=network.target cups.service
+
+[Service]
+Type=simple
+# 专用低权限用户运行（postinstall 创建），禁止 root（prod.md 安全要求）
+User=print-agent
+Group=print-agent
+ExecStart=/usr/bin/print-agent -data-dir /var/lib/print-agent
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/print-agent
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

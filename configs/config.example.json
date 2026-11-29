@@ -1,0 +1,15 @@
+{
+  "mode": "local",
+  "host": "127.0.0.1",
+  "port": 17890,
+  "data_dir": "",
+  "tls_enabled": false,
+  "tls_cert_file": "",
+  "tls_key_file": "",
+  "cors_allow_origins": [],
+  "mdns_enabled": true,
+  "log_level": "info",
+  "file_ttl_hours": 24,
+  "max_upload_mb": 100,
+  "auto_start": false
+}

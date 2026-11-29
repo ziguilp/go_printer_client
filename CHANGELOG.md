@@ -5,6 +5,17 @@
 ## [Unreleased]
 
 ### Added
+- Phase 6 原生应用及安装部署：
+  - Windows Service（svc/mgr）+ HKCU 自启动；macOS LaunchAgent（实测）+ 可选 LaunchDaemon；
+    Linux systemd 用户/系统服务（低权限用户）。
+  - 系统托盘 Manager（energye/systray，独立 cgo 构建，程序化图标，退出不会停止服务）。
+  - NSIS 安装脚本、macOS pkg（amd64/arm64 已构建）、Linux deb/rpm（nfpm）+ tar.gz、
+    Windows 便携 zip、卸载脚本、checksums。
+  - .goreleaser.yaml + GitHub Actions CI/Release 流水线。
+- Phase 7 测试及正式发布：
+  - 41 测试函数 / 12 包全部 PASS；gofmt/go vet 通过；六平台交叉编译通过。
+  - TEST_REPORT.md、用户手册、安全说明、中英文 README、THIRD_PARTY_NOTICES、
+    CycloneDX SBOM（42 组件）。
 - Phase 5 Web UI 与 SDK：
   - Vue 3 + TS + Vite 4 响应式管理界面（8 页面，移动端底部导航，零 CDN，196KB）。
   - go:embed 嵌入，实测静态资源与 SPA 路由正常。

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  可选 LaunchDaemon（系统级后台，无需用户登录）。
+  注意（prod.md 技术边界）：LaunchDaemon 以 root 运行，访问当前用户打印机队列
+  存在权限差异，且违背「默认不以提高权限运行」原则——仅在无头服务器场景手动启用：
+    sudo cp com.print-agent.daemon.plist /Library/LaunchDaemons/
+    sudo launchctl load /Library/LaunchDaemons/com.print-agent.daemon.plist
+  推荐优先使用 LaunchAgent（用户身份）。
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.print-agent.daemon</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/print-agent/bin/print-agent</string>
+        <string>-data-dir</string>
+        <string>/usr/local/print-agent/data</string>
+    </array>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key><true/>
+    <key>UserName</key><string>_lp</string>
+    <key>GroupName</key><string>_lp</string>
+    <key>StandardOutPath</key><string>/usr/local/print-agent/data/daemon.log</string>
+    <key>StandardErrorPath</key><string>/usr/local/print-agent/data/daemon.err</string>
+</dict>
+</plist>

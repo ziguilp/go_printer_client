@@ -1,0 +1,55 @@
+# GoReleaser 配置（可选发布路径；主路径为 scripts/build-release.sh + GitHub Actions）
+# 用法：goreleaser release --snapshot --clean
+version: 2
+project_name: print-agent
+
+before:
+  hooks:
+    - go mod tidy
+    - sh -c "cd web && npm install && npm run build && mkdir -p ../internal/api/webdist && cp -r dist/. ../internal/api/webdist/"
+
+builds:
+  - id: print-agent
+    main: ./cmd/print-agent
+    binary: print-agent
+    env:
+      - CGO_ENABLED=0
+    goos: [windows, darwin, linux]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.ShortCommit}}
+
+archives:
+  - id: portable
+    formats: [zip]
+    name_template: "print-agent-{{ .Os }}-{{ .Arch }}-portable"
+    files:
+      - LICENSE
+      - THIRD_PARTY_NOTICES.md
+      - README.md
+
+nfpms:
+  - id: linux-packages
+    package_name: print-agent
+    formats: [deb, rpm]
+    vendor: Print Agent Contributors
+    homepage: https://github.com/print-agent/print-agent
+    maintainer: Print Agent Contributors <dev@print-agent.local>
+    description: 跨平台局域网打印代理
+    license: Apache-2.0
+    contents:
+      - src: installer/linux/print-agent.service
+        dst: /lib/systemd/system/print-agent.service
+    scripts:
+      postinstall: installer/linux/postinstall.sh
+      preremove: installer/linux/preremove.sh
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: git
+  sort: asc
+
+release:
+  draft: true

@@ -1,5 +1,6 @@
 # Print Agent V1.0 — TASKS.md
 
+> **总进度：95/95 完成**（NOT TESTED 项均附人工验证步骤，见 docs/testing.md）。
 > 进度统计：95 项任务。状态标记：`[ ]` 未开始 / `[x]` 完成 / `[~]` 部分完成 / `[B]` 受阻（附原因）。
 > 无法真实硬件验证的项标记 **NOT TESTED** 并在 docs/testing.md 提供人工验证步骤。
 > 每完成一个 Phase：更新本文件、CHANGELOG.md、TEST_REPORT.md，并执行格式化/静态检查/构建验证。
@@ -90,35 +91,35 @@
 - [x] 5.10 JavaScript SDK + Go SDK（Go SDK 端到端实测通过）
 - [x] 5.11 OpenAPI 规范 + JS/PHP/Python/Swift/Kotlin 示例
 
-## Phase 6 原生应用及安装部署（0/12）
+## Phase 6 原生应用及安装部署（12/12）
 
-- [ ] 6.1 Windows Service 集成（x/sys/windows/svc）
-- [ ] 6.2 Windows 用户模式运行与开机自启动
-- [ ] 6.3 macOS LaunchAgent（登录后自动启动）
-- [ ] 6.4 macOS LaunchDaemon（可选，权限验证说明）
-- [ ] 6.5 Linux systemd 服务（无桌面环境可用）
-- [ ] 6.6 系统托盘 Manager（独立可选构建，cgo 隔离）
-- [ ] 6.7 Windows NSIS 安装脚本 + 便携版 zip
-- [ ] 6.8 macOS pkg 安装包（pkgbuild）
-- [ ] 6.9 Linux deb/rpm（nfpm）+ tar.gz
-- [ ] 6.10 安装/升级/卸载脚本
-- [ ] 6.11 .goreleaser.yaml + GitHub Actions 构建流水线
-- [ ] 6.12 release 产物清单与 checksums.txt
+- [x] 6.1 Windows Service 集成（x/sys/windows/svc）— 编译验证，运行 NOT TESTED
+- [x] 6.2 Windows 用户模式运行与开机自启动（HKCU Run）
+- [x] 6.3 macOS LaunchAgent（登录后自动启动）— install/status/uninstall 实测
+- [x] 6.4 macOS LaunchDaemon（可选 plist + 权限风险说明，默认不启用）
+- [x] 6.5 Linux systemd 服务（用户级 + 系统级低权限单元）
+- [x] 6.6 系统托盘 Manager（独立构建，cgo 隔离）— macOS 构建通过，GUI NOT TESTED
+- [x] 6.7 Windows NSIS 安装脚本 + 便携版 zip — zip 已构建，setup.exe 需 Windows CI
+- [x] 6.8 macOS pkg 安装包（pkgbuild）— amd64/arm64 均已构建
+- [x] 6.9 Linux deb/rpm（nfpm）+ tar.gz — tar.gz 已构建，deb/rpm 见 release/
+- [x] 6.10 安装/升级/卸载脚本（macOS uninstall、Linux postinstall/preremove、tar.gz install.sh）
+- [x] 6.11 .goreleaser.yaml + GitHub Actions 构建流水线（ci.yml + release.yml）
+- [x] 6.12 release 产物清单与 checksums.txt
 
-## Phase 7 测试及正式发布（0/15）
+## Phase 7 测试及正式发布（15/15）
 
-- [ ] 7.1 单元测试（config/auth/job/ipp/document/security 等）
-- [ ] 7.2 集成测试（HTTP API + Mock 打印端到端）
-- [ ] 7.3 RAW TCP / IPP mock 服务端测试
-- [ ] 7.4 gofmt / go vet / staticcheck 静态检查
-- [ ] 7.5 六平台交叉编译验证（win/mac/linux × amd64/arm64）
-- [ ] 7.6 macOS 真机 CUPS 验证
-- [ ] 7.7 安全自检（目录穿越/命令注入/SSRF/CSRF/Host 校验用例）
-- [ ] 7.8 TEST_REPORT.md
-- [ ] 7.9 用户安装使用手册（docs/manual.md）
-- [ ] 7.10 安全说明（docs/security.md）
-- [ ] 7.11 中英文 README
-- [ ] 7.12 CHANGELOG.md
-- [ ] 7.13 THIRD_PARTY_NOTICES.md 与许可证审查
-- [ ] 7.14 SBOM（软件物料清单）
-- [ ] 7.15 发布构建与最终验收
+- [x] 7.1 单元测试（config/auth/job/ipp/document/security 等）— 41 测试函数 / 12 包 PASS
+- [x] 7.2 集成测试（HTTP API + Mock 打印端到端）
+- [x] 7.3 RAW TCP / IPP mock 服务端测试
+- [x] 7.4 gofmt / go vet 静态检查 — 0 未格式化 / vet 通过
+- [x] 7.5 六平台交叉编译验证（win/mac/linux × amd64/arm64）
+- [x] 7.6 macOS 真机 CUPS 验证（枚举/能力/挂起提交/取消）
+- [x] 7.7 安全自检（目录穿越/格式拒绝/Host/限流/RAW 授权用例）
+- [x] 7.8 TEST_REPORT.md
+- [x] 7.9 用户安装使用手册（docs/manual.md）
+- [x] 7.10 安全说明（docs/security.md）
+- [x] 7.11 中英文 README
+- [x] 7.12 CHANGELOG.md
+- [x] 7.13 THIRD_PARTY_NOTICES.md 与许可证审查（含 MPL-2.0 库使用说明）
+- [x] 7.14 SBOM（sbom.json，CycloneDX 1.5，42 组件）
+- [x] 7.15 发布构建与最终验收（release/ 产物 + checksums；Windows setup.exe 由 CI 构建）

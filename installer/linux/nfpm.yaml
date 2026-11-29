@@ -1,0 +1,48 @@
+# nfpm 配置：生成 deb/rpm 安装包（纯 Go 工具，任意平台可执行）
+# 用法：nfpm package --config installer/linux/nfpm.yaml --packager deb --target release/
+name: print-agent
+arch: ${GOARCH}
+platform: linux
+version: 1.0.0
+section: utils
+priority: optional
+maintainer: Print Agent Contributors <dev@print-agent.local>
+description: |
+  Print Agent 跨平台局域网打印代理。
+  将系统/USB/网络打印机统一为 HTTP/HTTPS/WebSocket 打印服务，
+  支持完全离线局域网，手机扫码即可打印。
+vendor: Print Agent
+homepage: https://github.com/print-agent/print-agent
+license: Apache-2.0
+
+contents:
+  - src: dist/print-agent-linux-${GOARCH}
+    dst: /usr/bin/print-agent
+    file_info:
+      mode: 0755
+  - src: dist/pdfium-linux-${GOARCH}/lib/libpdfium.so
+    dst: /usr/lib/print-agent/libpdfium.so
+    file_info:
+      mode: 0644
+  - src: installer/linux/print-agent.service
+    dst: /lib/systemd/system/print-agent.service
+  - src: LICENSE
+    dst: /usr/share/doc/print-agent/LICENSE
+  - src: THIRD_PARTY_NOTICES.md
+    dst: /usr/share/doc/print-agent/THIRD_PARTY_NOTICES.md
+
+scripts:
+  postinstall: installer/linux/postinstall.sh
+  preremove: installer/linux/preremove.sh
+
+overrides:
+  deb:
+    depends:
+      - libc6
+    recommends:
+      - cups
+  rpm:
+    depends:
+      - glibc
+    recommends:
+      - cups

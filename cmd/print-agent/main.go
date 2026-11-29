@@ -1,5 +1,11 @@
 // Print Agent Core 入口：后台服务、HTTP API、打印引擎、任务管理。
 // 可完全独立运行（无托盘、无 GUI）；系统服务集成见 internal/service。
+//
+// 用法：
+//
+//	print-agent [-config path] [-mode local|lan] [-host addr] [-port n] [-data-dir dir]
+//	print-agent service install|uninstall|start|stop|status|autostart on|off
+//	print-agent -version
 package main
 
 import (
@@ -13,6 +19,7 @@ import (
 
 	"github.com/print-agent/print-agent/internal/app"
 	"github.com/print-agent/print-agent/internal/config"
+	"github.com/print-agent/print-agent/internal/service"
 )
 
 // 由 Makefile -ldflags 注入
@@ -22,6 +29,12 @@ var (
 )
 
 func main() {
+	// 服务管理子命令
+	if len(os.Args) > 1 && os.Args[1] == "service" {
+		serviceCmd(os.Args[2:])
+		return
+	}
+
 	var (
 		configPath = flag.String("config", "", "配置文件路径（JSON）")
 		mode       = flag.String("mode", "", "运行模式 local|lan（覆盖配置文件）")
@@ -42,7 +55,6 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	// 命令行参数优先级最高
 	if *mode != "" {
 		cfg.Mode = *mode
 	}
@@ -59,26 +71,77 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	// 未指定配置文件时默认使用数据目录内 config.json（设置持久化）
 	cfgPath := *configPath
 	if cfgPath == "" {
 		cfgPath = filepath.Join(cfg.DataDir, "config.json")
 	}
 
-	a, err := app.New(cfg, cfgPath, version)
+	// run 是统一运行函数（控制台与 Windows Service 共用）
+	run := func(ctx context.Context) error {
+		a, err := app.New(cfg, cfgPath, version)
+		if err != nil {
+			return err
+		}
+		defer a.Close()
+		a.Logger.Info("Print Agent 启动", "version", version, "listen", cfg.ListenAddr(), "mode", cfg.Mode)
+		return a.Run(ctx)
+	}
+
+	// Windows Service 启动接管
+	if handled, err := service.RunIfService(run); handled {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "服务运行失败:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	// 控制台模式：SIGINT/SIGTERM 优雅退出
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// serviceCmd 处理服务管理子命令。
+func serviceCmd(args []string) {
+	if len(args) == 0 {
+		fmt.Fprintln(os.Stderr, "用法: print-agent service install|uninstall|start|stop|status|autostart on|off")
+		os.Exit(2)
+	}
+	var err error
+	switch args[0] {
+	case "install":
+		err = service.Install()
+	case "uninstall":
+		err = service.Uninstall()
+	case "start":
+		err = service.Start()
+	case "stop":
+		err = service.Stop()
+	case "status":
+		var st string
+		st, err = service.Status()
+		if err == nil {
+			fmt.Println(st)
+		}
+	case "autostart":
+		if len(args) < 2 {
+			fmt.Fprintln(os.Stderr, "用法: print-agent service autostart on|off")
+			os.Exit(2)
+		}
+		err = service.SetAutoStart(args[1] == "on")
+	default:
+		fmt.Fprintln(os.Stderr, "未知子命令:", args[0])
+		os.Exit(2)
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	defer a.Close()
-
-	// SIGINT/SIGTERM 触发优雅退出
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	a.Logger.Info("Print Agent 启动", "version", version, "listen", cfg.ListenAddr(), "mode", cfg.Mode)
-	if err := a.Run(ctx); err != nil {
-		a.Logger.Error("服务异常退出", "err", err)
-		os.Exit(1)
+	if args[0] != "status" {
+		fmt.Println("OK")
 	}
 }

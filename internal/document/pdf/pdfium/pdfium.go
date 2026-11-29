@@ -73,6 +73,10 @@ func searchPaths() []string {
 	if p := os.Getenv("PDFIUM_LIB_DIR"); p != "" {
 		dirs = append([]string{p}, dirs...)
 	}
+	// Linux 安装包固定库路径（deb/rpm 安装到 /usr/lib/print-agent）
+	if runtime.GOOS == "linux" {
+		dirs = append(dirs, "/usr/lib/print-agent")
+	}
 	return dirs
 }
 
