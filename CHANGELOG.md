@@ -5,6 +5,9 @@
 ## [Unreleased]
 
 ### Added
+- Phase 1 基础框架：配置模块（local/lan 模式、回环强制校验）、slog 结构化日志、
+  SQLite 存储层（WAL）、内嵌迁移框架与初始 Schema（9 张表）、应用生命周期、
+  统一 API 错误模型、Makefile 与版本注入。单元测试 + 启动冒烟通过。
 - Phase 0 技术可行性验证：
   - Windows Spooler（winspool.drv）纯 syscall 绑定：枚举/RAW/GDI 图像打印/能力检测（双架构编译验证）。
   - pdfium 动态加载渲染层（purego，无 cgo，六平台），本机渲染实测通过。

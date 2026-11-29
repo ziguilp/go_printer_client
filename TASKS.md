@@ -15,18 +15,18 @@
 - [x] 0.7 验证 AMD64/ARM64 构建（六平台交叉编译）— 全部通过
 - [x] 0.8 审查第三方依赖许可证 — 全部宽松许可，见 docs/phase0-feasibility.md
 
-## Phase 1 基础项目框架（0/10）
+## Phase 1 基础项目框架（10/10）
 
-- [ ] 1.1 go.mod 与模块初始化
-- [ ] 1.2 项目目录结构与 Build Tags 规范
-- [ ] 1.3 配置模块（默认值/配置文件/环境变量/命令行）
-- [ ] 1.4 结构化日志（log/slog）
-- [ ] 1.5 SQLite 存储层（modernc.org/sqlite，纯 Go 无 cgo）
-- [ ] 1.6 数据库 Migration 框架与初始 Schema
-- [ ] 1.7 应用生命周期（启动/优雅退出/信号处理）
-- [ ] 1.8 统一错误模型与 API 响应格式
-- [ ] 1.9 Makefile 与版本注入
-- [ ] 1.10 AGENTS.md / TASKS.md / .gitignore / LICENSE
+- [x] 1.1 go.mod 与模块初始化
+- [x] 1.2 项目目录结构与 Build Tags 规范
+- [x] 1.3 配置模块（默认值/配置文件/环境变量/命令行）
+- [x] 1.4 结构化日志（log/slog）
+- [x] 1.5 SQLite 存储层（modernc.org/sqlite，纯 Go 无 cgo）
+- [x] 1.6 数据库 Migration 框架与初始 Schema
+- [x] 1.7 应用生命周期（启动/优雅退出/信号处理）
+- [x] 1.8 统一错误模型与 API 响应格式
+- [x] 1.9 Makefile 与版本注入
+- [x] 1.10 AGENTS.md / TASKS.md / .gitignore / LICENSE
 
 ## Phase 2 跨平台打印引擎（0/15）
 
