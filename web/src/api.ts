@@ -79,7 +79,10 @@ export function uuid(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
-/** 二维码图片地址：img 标签无法携带 Authorization 头，使用 ?token= 查询参数 */
-export function qrUrl(): string {
-  return '/api/v1/connect/qr?token=' + encodeURIComponent(getToken())
+/** 二维码图片地址：img 标签无法携带 Authorization 头，使用 ?token= 查询参数。
+ *  传入配对码时二维码 URL 携带 pair 参数，手机扫码后免输入自动配对（v1.1）。 */
+export function qrUrl(pairCode?: string): string {
+  let u = '/api/v1/connect/qr?token=' + encodeURIComponent(getToken())
+  if (pairCode) u += '&pair=' + encodeURIComponent(pairCode)
+  return u
 }

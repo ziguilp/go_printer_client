@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 设置（admin）：运行模式 / 监听 / HTTPS / mDNS / 日志 / CORS；保存后触发热重启
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { get, patch } from '../api'
 import { toast } from '../toast'
 
@@ -19,6 +19,15 @@ const form = reactive({
 })
 const dataDir = ref('')
 const limits = ref<{ file_ttl_hours?: number; max_upload_mb?: number }>({})
+
+// v1.1：切换运行模式时自动联动监听地址（本机→127.0.0.1，局域网→0.0.0.0）
+watch(
+  () => form.mode,
+  (m, old) => {
+    if (m === old) return
+    form.host = m === 'lan' ? '0.0.0.0' : '127.0.0.1'
+  }
+)
 
 async function load() {
   loading.value = true
@@ -115,6 +124,7 @@ onMounted(load)
         <div class="field">
           <label>监听地址</label>
           <input v-model="form.host" type="text" placeholder="127.0.0.1 或 0.0.0.0" />
+          <div class="hint">切换模式时自动设为 127.0.0.1（本机）/ 0.0.0.0（局域网），可手动覆盖。</div>
         </div>
         <div class="field">
           <label>端口</label>

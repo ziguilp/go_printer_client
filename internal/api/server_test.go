@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -386,6 +387,52 @@ func TestWebSocketEvents(t *testing.T) {
 	}
 	if !gotCompleted {
 		t.Fatal("应收到 COMPLETED 事件")
+	}
+}
+
+func TestModeSwitchAutoHost(t *testing.T) {
+	e := newTestEnv(t)
+	token := e.initAdmin(t)
+	// 切换到 LAN：未显式指定 host 时自动设为 0.0.0.0
+	rec := e.do(t, "PATCH", "/api/v1/settings", token, strings.NewReader(`{"mode":"lan"}`), "application/json")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("切换失败: %s", rec.Body.String())
+	}
+	cfgData, _ := os.ReadFile(e.srv.CfgPath)
+	var cfg struct {
+		Mode string `json:"mode"`
+		Host string `json:"host"`
+	}
+	json.Unmarshal(cfgData, &cfg)
+	if cfg.Mode != "lan" || cfg.Host != "0.0.0.0" {
+		t.Fatalf("LAN 模式应自动设 host=0.0.0.0: %+v", cfg)
+	}
+	// 切回 local：自动 127.0.0.1
+	e.do(t, "PATCH", "/api/v1/settings", token, strings.NewReader(`{"mode":"local"}`), "application/json")
+	cfgData, _ = os.ReadFile(e.srv.CfgPath)
+	json.Unmarshal(cfgData, &cfg)
+	if cfg.Mode != "local" || cfg.Host != "127.0.0.1" {
+		t.Fatalf("local 模式应自动设 host=127.0.0.1: %+v", cfg)
+	}
+	// 显式 host 优先
+	e.do(t, "PATCH", "/api/v1/settings", token, strings.NewReader(`{"mode":"lan","host":"192.168.1.50"}`), "application/json")
+	cfgData, _ = os.ReadFile(e.srv.CfgPath)
+	json.Unmarshal(cfgData, &cfg)
+	if cfg.Host != "192.168.1.50" {
+		t.Fatalf("显式 host 应优先: %+v", cfg)
+	}
+}
+
+func TestQRWithPairCode(t *testing.T) {
+	e := newTestEnv(t)
+	token := e.initAdmin(t)
+	rec := e.do(t, "GET", "/api/v1/connect/qr?pair=123456", token, nil, "")
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/png" {
+		t.Fatalf("携带配对码的二维码应返回 PNG: %d", rec.Code)
+	}
+	rec = e.do(t, "GET", "/api/v1/connect/qr?pair=abc", token, nil, "")
+	if rec.Code != http.StatusBadRequest {
+		t.Fatal("非法 pair 参数应 400")
 	}
 }
 

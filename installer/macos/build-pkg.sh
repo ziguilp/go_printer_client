@@ -9,7 +9,7 @@ case "$ARCH" in
   arm64) GOARCH=arm64 ;;
   *) echo "不支持的架构: $ARCH"; exit 1 ;;
 esac
-VERSION=1.0.0
+VERSION=1.1.0
 PKGROOT="$(mktemp -d)/payload"
 mkdir -p "$PKGROOT/usr/local/print-agent/bin" "$PKGROOT/usr/local/print-agent/lib" "$PKGROOT/Library/LaunchAgents"
 

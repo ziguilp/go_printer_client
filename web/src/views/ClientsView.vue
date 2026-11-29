@@ -63,7 +63,9 @@ async function genCode() {
       ttl_hours: Number(pairForm.ttl_hours) || 24,
     }
     pairResult.value = await post('/api/v1/clients/pairing-code', body)
-    toast('配对码已生成', 'success')
+    // v1.1：二维码携带配对码，手机扫码免输入自动连接
+    qr.value = qrUrl(pairResult.value!.code)
+    toast('配对码已生成，手机扫码即可自动连接', 'success')
   } catch {
     /* 已 toast */
   } finally {
@@ -169,7 +171,9 @@ onMounted(load)
           10 分钟内有效，仅可使用一次 · 授权到期：{{ fmtTime(pairResult.expires_at) }}
         </p>
         <img v-if="qr" class="qr-img" :src="qr" alt="手机连接二维码" />
-        <p class="muted" style="text-align: center">手机扫码打开连接页，输入上方配对码</p>
+        <p class="muted" style="text-align: center">
+          手机扫码<strong>自动连接</strong>（无需输入）；<br />若扫码不便，也可在连接页手动输入上方配对码。
+        </p>
         <ul class="url-list">
           <li v-for="u in urls" :key="u">{{ u }}</li>
         </ul>

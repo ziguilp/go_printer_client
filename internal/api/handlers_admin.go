@@ -3,6 +3,7 @@ package api
 import (
 	"net"
 	"net/http"
+	"regexp"
 	"strconv"
 	"time"
 
@@ -39,6 +40,15 @@ func (s *Server) handlePatchSettings(w http.ResponseWriter, r *http.Request, p *
 	}
 	next := *s.Cfg
 	if req.Mode != nil {
+		// v1.1：切换模式时自动设置默认监听 IP（local→127.0.0.1，lan→0.0.0.0）；
+		// 同请求显式指定 host 时以显式值为准（高级用法）
+		if *req.Mode != s.Cfg.Mode && req.Host == nil {
+			if *req.Mode == config.ModeLAN {
+				next.Host = "0.0.0.0"
+			} else {
+				next.Host = "127.0.0.1"
+			}
+		}
 		next.Mode = *req.Mode
 	}
 	if req.Host != nil {
@@ -172,6 +182,14 @@ func (s *Server) handleConnectQR(w http.ResponseWriter, r *http.Request, p *auth
 			return
 		}
 		url = u
+	}
+	// v1.1：pair 参数将一次性配对码嵌入二维码 URL，手机扫码后免输入自动配对
+	if pair := r.URL.Query().Get("pair"); pair != "" {
+		if !regexp.MustCompile(`^\d{6}$`).MatchString(pair) {
+			apierr.BadRequest("pair 必须为 6 位数字配对码").Write(w)
+			return
+		}
+		url += "/#/connect?pair=" + pair
 	}
 	png, err := qrcode.Encode(url, qrcode.Medium, 320)
 	if err != nil {
