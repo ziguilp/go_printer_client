@@ -193,32 +193,38 @@ var DefaultPrinterAttributes = []string{
 
 // PrintJob 提交文档打印（Print-Job 操作）。返回响应（含 job-id、job-state）。
 // format 为 MIME 类型，如 application/pdf、image/jpeg、application/octet-stream（RAW 指令）。
-func (c *Client) PrintJob(ctx context.Context, jobName, format string, data []byte, attrs map[string]string) (*Message, error) {
+// attrs 为任务属性（copies/media/sides 等），由调用方按类型构造。
+func (c *Client) PrintJob(ctx context.Context, jobName, format string, data []byte, attrs []Attribute) (*Message, error) {
 	m := NewRequest(OpPrintJob, c.nextID(), c.ippURI(), c.User)
 	m.AddOperationAttr("job-name", Name(jobName))
 	m.AddOperationAttr("document-format", MIME(format))
 	// ipp-attribute-fidelity=true：打印机不支持的参数直接报错而非静默忽略
 	m.AddOperationAttr("ipp-attribute-fidelity", Bool(true))
-	for k, v := range attrs {
-		m.AddJobAttr(k, Keyword(v))
+	for _, a := range attrs {
+		m.AddJobAttr(a.Name, a.Values...)
 	}
 	m.Data = data
 	return c.Do(ctx, m)
 }
 
 // ValidateJob 校验打印参数是否被打印机接受（不实际打印）。
-func (c *Client) ValidateJob(ctx context.Context, format string, attrs map[string]string) (*Message, error) {
+func (c *Client) ValidateJob(ctx context.Context, format string, attrs []Attribute) (*Message, error) {
 	m := NewRequest(OpValidateJob, c.nextID(), c.ippURI(), c.User)
 	m.AddOperationAttr("document-format", MIME(format))
-	for k, v := range attrs {
-		m.AddJobAttr(k, Keyword(v))
+	for _, a := range attrs {
+		m.AddJobAttr(a.Name, a.Values...)
 	}
 	return c.Do(ctx, m)
 }
 
-// JobAttributes 查询任务状态。jobURI 优先；为空时用 job-id。
+// JobAttributes 查询任务状态。jobURI 优先；为空时用 printer-uri + job-id。
+// RFC 8011：job-uri 与 printer-uri 互斥，同时携带会被拒绝（client-error-bad-request）。
 func (c *Client) JobAttributes(ctx context.Context, jobID int32, jobURI string) (*Message, error) {
-	m := NewRequest(OpGetJobAttributes, c.nextID(), c.ippURI(), c.User)
+	printerURI := c.ippURI()
+	if jobURI != "" {
+		printerURI = ""
+	}
+	m := NewRequest(OpGetJobAttributes, c.nextID(), printerURI, c.User)
 	if jobURI != "" {
 		m.AddOperationAttr("job-uri", URI(jobURI))
 	} else {
@@ -230,14 +236,18 @@ func (c *Client) JobAttributes(ctx context.Context, jobID int32, jobURI string) 
 	return c.Do(ctx, m)
 }
 
-// CancelJob 取消任务。
-func (c *Client) CancelJob(ctx context.Context, jobID int32, jobURI string) (*Message, error) {
-	m := NewRequest(OpCancelJob, c.nextID(), c.ippURI(), c.User)
+// CancelJob 取消任务（job-uri 与 printer-uri 互斥）。
+func (c *Client) CancelJob(ctx context.Context, jobID int32, jobURI string) error {
+	printerURI := c.ippURI()
+	if jobURI != "" {
+		printerURI = ""
+	}
+	m := NewRequest(OpCancelJob, c.nextID(), printerURI, c.User)
 	if jobURI != "" {
 		m.AddOperationAttr("job-uri", URI(jobURI))
 	} else {
 		m.AddOperationAttr("job-id", IntVal(jobID))
 	}
 	_, err := c.Do(ctx, m)
-	return nil, err
+	return err
 }

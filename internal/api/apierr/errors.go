@@ -9,20 +9,20 @@ import (
 
 // 错误码常量（客户端可依赖的稳定标识）
 const (
-	CodeBadRequest      = "bad_request"
-	CodeUnauthorized    = "unauthorized"
-	CodeForbidden       = "forbidden"
-	CodeNotFound        = "not_found"
-	CodeConflict        = "conflict"
-	CodeRateLimited     = "rate_limited"
-	CodePayloadTooLarge = "payload_too_large"
+	CodeBadRequest       = "bad_request"
+	CodeUnauthorized     = "unauthorized"
+	CodeForbidden        = "forbidden"
+	CodeNotFound         = "not_found"
+	CodeConflict         = "conflict"
+	CodeRateLimited      = "rate_limited"
+	CodePayloadTooLarge  = "payload_too_large"
 	CodeUnsupportedMedia = "unsupported_media"
-	CodeInternal        = "internal"
-	CodePrinterOffline  = "printer_offline"
-	CodeNotCancellable  = "not_cancellable"
-	CodeNotInitialized  = "not_initialized"
-	CodeCSRF            = "csrf_failed"
-	CodeHostInvalid     = "host_invalid"
+	CodeInternal         = "internal"
+	CodePrinterOffline   = "printer_offline"
+	CodeNotCancellable   = "not_cancellable"
+	CodeNotInitialized   = "not_initialized"
+	CodeCSRF             = "csrf_failed"
+	CodeHostInvalid      = "host_invalid"
 )
 
 // Error 是带 HTTP 状态与稳定错误码的错误。

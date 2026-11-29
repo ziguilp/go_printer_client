@@ -16,7 +16,8 @@ Go 开发的轻量级、跨平台、独立安装运行的打印代理。将系�
 - 模块化单体；Go 标准库 net/http；Build Tags 隔离平台代码。
 - SQLite：`modernc.org/sqlite`（纯 Go，无 cgo，保证六平台交叉编译）。
 - Windows：Win32 Spooler（RAW）+ GDI（图像）；PDF 渲染用 **pdfium 动态加载**（BSD 许可，随安装包附带原生库）。
-- macOS/Linux：CUPS（lp/lpstat/lpoptions 客户端命令，exec argv 直调、绝不经过 shell）。
+- macOS/Linux：CUPS（IPP 直连本机 cupsd：macOS 走 Unix socket，Linux 走 socket/TCP 631；
+  相比 lp/lpstat 命令解析，IPP 结构化响应不受系统语言影响，且无命令注入面）。
 - 网络打印：RAW TCP 9100、纯 Go IPP/IPPS 客户端。
 - 前端：Vue 3 + TypeScript + Vite，go:embed 嵌入。
 - mDNS 服务发现；OpenAPI 描述全部 HTTP 接口。

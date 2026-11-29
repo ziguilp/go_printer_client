@@ -5,6 +5,14 @@
 ## [Unreleased]
 
 ### Added
+- Phase 2 跨平台打印引擎：
+  - PrinterDriver 统一接口与注册表；打印机/能力/参数模型。
+  - winspool 驱动：枚举、RAW、GDI 图像、GDI 文本（原生 CJK）、能力检测（编译验证）。
+  - cups 驱动：IPP 直连本机 cupsd（Unix socket/TCP），枚举/能力/提交/状态/取消，真机全链路验证。
+  - raw 驱动：TCP 9100 直送，份数重复发送，状态如实 unknown。
+  - ipp 驱动：网络 IPP/IPPS 直连，格式协商（不支持的图片/文本自动转 PDF）。
+  - mock 驱动：内存记录、失败注入、延迟模拟。
+  - 文档处理：MIME 签名检测、RAW 授权校验、PNG/JPEG 解码、PDF 生成（图像/文本）、打印测试页。
 - Phase 1 基础框架：配置模块（local/lan 模式、回环强制校验）、slog 结构化日志、
   SQLite 存储层（WAL）、内嵌迁移框架与初始 Schema（9 张表）、应用生命周期、
   统一 API 错误模型、Makefile 与版本注入。单元测试 + 启动冒烟通过。

@@ -28,23 +28,23 @@
 - [x] 1.9 Makefile 与版本注入
 - [x] 1.10 AGENTS.md / TASKS.md / .gitignore / LICENSE
 
-## Phase 2 跨平台打印引擎（0/15）
+## Phase 2 跨平台打印引擎（15/15）
 
-- [ ] 2.1 PrinterDriver 统一接口与注册表
-- [ ] 2.2 打印机模型与能力描述（纸张/双面/彩色/分辨率）
-- [ ] 2.3 winspool：系统打印机枚举（EnumPrinters）
-- [ ] 2.4 winspool：RAW 打印（StartDocPrinter/WritePrinter）
-- [ ] 2.5 winspool：GDI 图像打印（StartDoc/StartPage/StretchDIBits）
-- [ ] 2.6 pdfium 动态加载与 PDF 渲染（Windows 静默打印）
-- [ ] 2.7 cups：打印机枚举与能力检测（lpstat/lpoptions）
-- [ ] 2.8 cups：文档提交（lp）与任务状态查询
-- [ ] 2.9 raw：RAW TCP 9100 驱动
-- [ ] 2.10 ipp：纯 Go IPP/IPPS 客户端（Print-Job/Get-Printer-Attributes/Get-Job-Attributes）
-- [ ] 2.11 mock：Mock 打印机驱动（测试与演示）
-- [ ] 2.12 document：PDF 处理管线（CUPS/IPP 直通；Windows pdfium 渲染）
-- [ ] 2.13 document：PNG/JPEG 图像处理与排版
-- [ ] 2.14 document：文本打印排版
-- [ ] 2.15 document：RAW 指令（ESC/POS、ZPL、TSPL）直通与打印测试页
+- [x] 2.1 PrinterDriver 统一接口与注册表
+- [x] 2.2 打印机模型与能力描述（纸张/双面/彩色/分辨率）
+- [x] 2.3 winspool：系统打印机枚举（EnumPrinters）— 编译验证，运行 NOT TESTED
+- [x] 2.4 winspool：RAW 打印（StartDocPrinter/WritePrinter）— 编译验证，运行 NOT TESTED
+- [x] 2.5 winspool：GDI 图像打印（StartDoc/StartPage/StretchDIBits）— 编译验证，运行 NOT TESTED
+- [x] 2.6 pdfium 动态加载与 PDF 渲染（Windows 静默打印）— 本机渲染实测通过
+- [x] 2.7 cups：打印机枚举与能力检测（IPP CUPS-Get-Printers，语言无关）— 真机通过
+- [x] 2.8 cups：文档提交（IPP Print-Job）与任务状态查询 — 真机全链路通过（挂起不出纸）
+- [x] 2.9 raw：RAW TCP 9100 驱动 — mock 端到端通过，状态如实 unknown
+- [x] 2.10 ipp：纯 Go IPP/IPPS 客户端（Print-Job/Get-Printer-Attributes/Get-Job-Attributes）— mock + 真机通过
+- [x] 2.11 mock：Mock 打印机驱动（测试与演示）
+- [x] 2.12 document：PDF 处理管线（CUPS/IPP 直通；Windows pdfium 渲染）
+- [x] 2.13 document：PNG/JPEG 图像处理与排版（IPP 不支持时自动转 PDF）
+- [x] 2.14 document：文本打印排版（Windows GDI 原生 CJK；CUPS 直通；IPP Latin-1 转 PDF，超限明确报错）
+- [x] 2.15 document：RAW 指令（ESC/POS、ZPL、TSPL）直通与打印测试页
 
 ## Phase 3 任务调度与持久化（0/11）
 

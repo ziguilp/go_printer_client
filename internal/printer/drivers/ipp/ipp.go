@@ -45,6 +45,7 @@ const (
 	OpGetJobAttributes     uint16 = 0x0009
 	OpGetJobs              uint16 = 0x000A
 	OpGetPrinterAttributes uint16 = 0x000B
+	OpCUPSGetPrinters      uint16 = 0x4002 // CUPS 扩展：枚举全部打印队列
 )
 
 // 打印机状态（RFC 8011 §4.4.11）
@@ -137,6 +138,16 @@ func Bool(b bool) Value {
 		v = 1
 	}
 	return Value{Tag: TagBoolean, Data: []byte{v}}
+}
+
+// Resolution 构造 resolution 值（RFC 8010 §3.9：cross-feed/feed 各 4 字节 + 单位）。
+// units: 3=dpi, 4=dpcm。
+func Resolution(xfeed, yfeed int32, units byte) Value {
+	b := make([]byte, 9)
+	binary.BigEndian.PutUint32(b[0:4], uint32(xfeed))
+	binary.BigEndian.PutUint32(b[4:8], uint32(yfeed))
+	b[8] = units
+	return Value{Tag: TagResolution, Data: b}
 }
 
 // Attribute 是一个具名属性（可含多个值，1setOf）。

@@ -25,26 +25,26 @@ var (
 	winspool = windows.NewLazySystemDLL("winspool.drv")
 	gdi32    = windows.NewLazySystemDLL("gdi32.dll")
 
-	procEnumPrintersW        = winspool.NewProc("EnumPrintersW")
-	procOpenPrinterW         = winspool.NewProc("OpenPrinterW")
-	procClosePrinter         = winspool.NewProc("ClosePrinter")
-	procStartDocPrinterW     = winspool.NewProc("StartDocPrinterW")
-	procEndDocPrinter        = winspool.NewProc("EndDocPrinter")
-	procStartPagePrinter     = winspool.NewProc("StartPagePrinter")
-	procEndPagePrinter       = winspool.NewProc("EndPagePrinter")
-	procWritePrinter         = winspool.NewProc("WritePrinter")
-	procGetPrinterW          = winspool.NewProc("GetPrinterW")
-	procDeviceCapabilitiesW  = winspool.NewProc("DeviceCapabilitiesW")
+	procEnumPrintersW       = winspool.NewProc("EnumPrintersW")
+	procOpenPrinterW        = winspool.NewProc("OpenPrinterW")
+	procClosePrinter        = winspool.NewProc("ClosePrinter")
+	procStartDocPrinterW    = winspool.NewProc("StartDocPrinterW")
+	procEndDocPrinter       = winspool.NewProc("EndDocPrinter")
+	procStartPagePrinter    = winspool.NewProc("StartPagePrinter")
+	procEndPagePrinter      = winspool.NewProc("EndPagePrinter")
+	procWritePrinter        = winspool.NewProc("WritePrinter")
+	procGetPrinterW         = winspool.NewProc("GetPrinterW")
+	procDeviceCapabilitiesW = winspool.NewProc("DeviceCapabilitiesW")
 
-	procCreateDCW      = gdi32.NewProc("CreateDCW")
-	procDeleteDC       = gdi32.NewProc("DeleteDC")
-	procStartDocW      = gdi32.NewProc("StartDocW")
-	procEndDoc         = gdi32.NewProc("EndDoc")
-	procStartPage      = gdi32.NewProc("StartPage")
-	procEndPage        = gdi32.NewProc("EndPage")
-	procStretchDIBits  = gdi32.NewProc("StretchDIBits")
-	procGetDeviceCaps  = gdi32.NewProc("GetDeviceCaps")
-	procAbortDoc       = gdi32.NewProc("AbortDoc")
+	procCreateDCW     = gdi32.NewProc("CreateDCW")
+	procDeleteDC      = gdi32.NewProc("DeleteDC")
+	procStartDocW     = gdi32.NewProc("StartDocW")
+	procEndDoc        = gdi32.NewProc("EndDoc")
+	procStartPage     = gdi32.NewProc("StartPage")
+	procEndPage       = gdi32.NewProc("EndPage")
+	procStretchDIBits = gdi32.NewProc("StretchDIBits")
+	procGetDeviceCaps = gdi32.NewProc("GetDeviceCaps")
+	procAbortDoc      = gdi32.NewProc("AbortDoc")
 )
 
 // PRINTER_ENUM 标志
@@ -55,44 +55,44 @@ const (
 
 // 打印机状态位（PRINTER_STATUS_*）
 const (
-	StatusPaused         = 0x00000001
-	StatusError          = 0x00000002
-	StatusPaperJam       = 0x00000008
-	StatusPaperOut       = 0x00000010
-	StatusOffline        = 0x00000080
-	StatusBusy           = 0x00000200
-	StatusPrinting       = 0x00000400
-	StatusOutputBinFull  = 0x00000800
-	StatusNotAvailable   = 0x00001000
-	StatusTonerLow       = 0x00020000
-	StatusNoToner        = 0x00040000
-	StatusDoorOpen       = 0x00400000
-	StatusPowerSave      = 0x01000000
+	StatusPaused        = 0x00000001
+	StatusError         = 0x00000002
+	StatusPaperJam      = 0x00000008
+	StatusPaperOut      = 0x00000010
+	StatusOffline       = 0x00000080
+	StatusBusy          = 0x00000200
+	StatusPrinting      = 0x00000400
+	StatusOutputBinFull = 0x00000800
+	StatusNotAvailable  = 0x00001000
+	StatusTonerLow      = 0x00020000
+	StatusNoToner       = 0x00040000
+	StatusDoorOpen      = 0x00400000
+	StatusPowerSave     = 0x01000000
 )
 
 // printerInfo2 对应 PRINTER_INFO_2W。
 type printerInfo2 struct {
-	ServerName          *uint16
-	PrinterName         *uint16
-	ShareName           *uint16
-	PortName            *uint16
-	DriverName          *uint16
-	Comment             *uint16
-	Location            *uint16
-	DevMode             uintptr
-	SepFile             *uint16
-	PrintProcessor      *uint16
-	Datatype            *uint16
-	Parameters          *uint16
-	SecurityDescriptor  uintptr
-	Attributes          uint32
-	Priority            uint32
-	DefaultPriority     uint32
-	StartTime           uint32
-	UntilTime           uint32
-	Status              uint32
-	CJobs               uint32
-	AveragePPM          uint32
+	ServerName         *uint16
+	PrinterName        *uint16
+	ShareName          *uint16
+	PortName           *uint16
+	DriverName         *uint16
+	Comment            *uint16
+	Location           *uint16
+	DevMode            uintptr
+	SepFile            *uint16
+	PrintProcessor     *uint16
+	Datatype           *uint16
+	Parameters         *uint16
+	SecurityDescriptor uintptr
+	Attributes         uint32
+	Priority           uint32
+	DefaultPriority    uint32
+	StartTime          uint32
+	UntilTime          uint32
+	Status             uint32
+	CJobs              uint32
+	AveragePPM         uint32
 }
 
 // docInfo1 对应 DOC_INFO_1W。
@@ -104,14 +104,14 @@ type docInfo1 struct {
 
 // PrinterInfo 是枚举到的系统打印机信息。
 type PrinterInfo struct {
-	Name       string
-	Driver     string
-	Port       string
-	Comment    string
-	Location   string
-	Status     uint32
-	Jobs       uint32
-	IsDefault  bool
+	Name      string
+	Driver    string
+	Port      string
+	Comment   string
+	Location  string
+	Status    uint32
+	Jobs      uint32
+	IsDefault bool
 }
 
 // List 枚举本机系统打印机（本地 + 已连接的网络打印机）。

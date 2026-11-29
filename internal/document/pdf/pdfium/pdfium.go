@@ -27,18 +27,18 @@ type Library struct {
 	handle uintptr
 	mu     sync.Mutex // pdfium 全局初始化/渲染非并发安全，串行化调用
 
-	initLibrary       func()
-	destroyLibrary    func()
-	loadMemDocument   func(data unsafe.Pointer, size int32, password uintptr) uintptr
-	closeDocument     func(doc uintptr)
-	getPageCount      func(doc uintptr) int32
+	initLibrary        func()
+	destroyLibrary     func()
+	loadMemDocument    func(data unsafe.Pointer, size int32, password uintptr) uintptr
+	closeDocument      func(doc uintptr)
+	getPageCount       func(doc uintptr) int32
 	getPageSizeByIndex func(doc uintptr, index int32, width, height unsafe.Pointer) int32
-	loadPage          func(doc uintptr, index int32) uintptr
-	closePage         func(page uintptr)
-	bitmapCreateEx    func(width, height, format int32, buffer unsafe.Pointer, stride int32) uintptr
-	bitmapDestroy     func(bmp uintptr)
-	bitmapGetBuffer   func(bmp uintptr) unsafe.Pointer
-	renderPageBitmap  func(bmp, page uintptr, startX, startY, sizeX, sizeY, rotate, flags int32)
+	loadPage           func(doc uintptr, index int32) uintptr
+	closePage          func(page uintptr)
+	bitmapCreateEx     func(width, height, format int32, buffer unsafe.Pointer, stride int32) uintptr
+	bitmapDestroy      func(bmp uintptr)
+	bitmapGetBuffer    func(bmp uintptr) unsafe.Pointer
+	renderPageBitmap   func(bmp, page uintptr, startX, startY, sizeX, sizeY, rotate, flags int32)
 }
 
 var (
