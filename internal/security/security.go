@@ -76,8 +76,9 @@ func (v *HostValidator) Middleware(next http.Handler) http.Handler {
 	})
 }
 
-// CORS 白名单中间件。空名单 = 仅同源（不输出 ACAO 头）。
-// 同时拒绝白名单外 Origin 的跨站写请求（CSRF 纵深防御）。
+// CORS 白名单中间件。空名单 = 仅同源。
+// 同源请求（Origin 主机与请求 Host 一致）始终放行——浏览器对同源 POST 也携带 Origin。
+// 白名单外的跨站写请求拒绝（CSRF 纵深防御）。
 func CORS(allowOrigins []string) func(http.Handler) http.Handler {
 	set := map[string]bool{}
 	for _, o := range allowOrigins {
@@ -87,7 +88,11 @@ func CORS(allowOrigins []string) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
 			if origin != "" {
-				if set[strings.ToLower(origin)] {
+				originHost := strings.TrimPrefix(strings.TrimPrefix(origin, "https://"), "http://")
+				sameOrigin := strings.EqualFold(originHost, r.Host)
+				if sameOrigin {
+					// 同源无需 CORS 头，直接放行
+				} else if set[strings.ToLower(origin)] {
 					w.Header().Set("Access-Control-Allow-Origin", origin)
 					w.Header().Set("Vary", "Origin")
 					w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Requested-With, Idempotency-Key")

@@ -257,6 +257,30 @@ func TestPairingAndACL(t *testing.T) {
 	}
 }
 
+func TestSameOriginCORS(t *testing.T) {
+	e := newTestEnv(t)
+	// 浏览器同源 POST 携带 Origin：必须放行（初始化/登录回归测试）
+	req := httptest.NewRequest("POST", "/api/v1/setup/init", strings.NewReader(`{"username":"admin","password":"password123"}`))
+	req.Host = "127.0.0.1:17890"
+	req.Header.Set("Origin", "http://127.0.0.1:17890")
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	e.srv.httpSrv.Handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("同源初始化应成功: %d %s", rec.Code, rec.Body.String())
+	}
+	// 跨站写请求仍拒绝
+	req2 := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(`{"username":"admin","password":"password123"}`))
+	req2.Host = "127.0.0.1:17890"
+	req2.Header.Set("Origin", "http://evil.example.com")
+	req2.Header.Set("Content-Type", "application/json")
+	rec2 := httptest.NewRecorder()
+	e.srv.httpSrv.Handler.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusForbidden {
+		t.Fatalf("跨站写应 403: %d", rec2.Code)
+	}
+}
+
 func TestHostValidation(t *testing.T) {
 	e := newTestEnv(t)
 	req := httptest.NewRequest("GET", "/api/v1/health", nil)
