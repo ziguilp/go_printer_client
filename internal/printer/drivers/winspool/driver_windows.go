@@ -21,7 +21,7 @@ type Driver struct{}
 
 func (d *Driver) Name() string { return "winspool" }
 
-// Enumerate 枚举系统打印机。
+// Enumerate 枚举系统打印机（含实时状态位）。
 func (d *Driver) Enumerate(ctx context.Context) ([]printer.DetectedPrinter, error) {
 	infos, err := List()
 	if err != nil {
@@ -29,15 +29,54 @@ func (d *Driver) Enumerate(ctx context.Context) ([]printer.DetectedPrinter, erro
 	}
 	out := make([]printer.DetectedPrinter, 0, len(infos))
 	for _, pi := range infos {
+		state, reasons, accepting := mapStatus(pi.Status)
 		out = append(out, printer.DetectedPrinter{
-			Name:      pi.Name,
-			DeviceURI: pi.Port,
-			Driver:    "winspool",
-			IsDefault: pi.IsDefault,
-			MakeModel: pi.Driver,
+			Name:        pi.Name,
+			DeviceURI:   pi.Port,
+			Driver:      "winspool",
+			IsDefault:   pi.IsDefault,
+			MakeModel:   pi.Driver,
+			State:       state,
+			StateReason: reasons,
+			Accepting:   &accepting,
 		})
 	}
 	return out, nil
+}
+
+// mapStatus 由 Spooler 状态位推导有效状态与原因（与 CUPS 驱动语义一致）。
+func mapStatus(st uint32) (state string, reasons []string, accepting bool) {
+	accepting = st&StatusPaused == 0
+	switch {
+	case st&(StatusOffline|StatusNotAvailable) != 0:
+		state = "offline"
+	case st&StatusPaused != 0:
+		state = "paused"
+	case st&(StatusError|StatusPaperJam|StatusPaperOut|StatusDoorOpen|StatusNoToner) != 0:
+		state = "stopped"
+	case st&(StatusPrinting|StatusBusy) != 0:
+		state = "processing"
+	default:
+		state = "idle"
+	}
+	for _, m := range []struct {
+		bit    uint32
+		reason string
+	}{
+		{StatusPaperJam, "media-jam"},
+		{StatusPaperOut, "media-empty"},
+		{StatusTonerLow, "toner-low"},
+		{StatusNoToner, "toner-empty"},
+		{StatusDoorOpen, "door-open"},
+		{StatusOutputBinFull, "output-bin-full"},
+		{StatusOffline, "offline-report"},
+		{StatusError, "error"},
+	} {
+		if st&m.bit != 0 {
+			reasons = append(reasons, m.reason)
+		}
+	}
+	return state, reasons, accepting
 }
 
 // Capabilities 通过 DeviceCapabilities 检测纸张/双面/彩色。
@@ -60,16 +99,7 @@ func (d *Driver) Capabilities(ctx context.Context, p *printer.Printer) (printer.
 		caps.Color = v[0] != "0"
 	}
 	if st, _, err := Status(p.Name); err == nil {
-		switch {
-		case st&(StatusError|StatusPaperJam|StatusPaperOut|StatusDoorOpen|StatusNoToner) != 0:
-			caps.State = "stopped"
-		case st&StatusPrinting != 0:
-			caps.State = "processing"
-		case st&StatusOffline != 0:
-			caps.State = "offline"
-		default:
-			caps.State = "idle"
-		}
+		caps.State, caps.StateReason, caps.Accepting = mapStatus(st)
 	}
 	return caps, nil
 }

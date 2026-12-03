@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 打印机管理：列表 / 重新扫描 / 添加网络打印机 / 能力详情 / 测试页 / 启停 / 删除 / ACL
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { get, post, patch, put, del } from '../api'
 import { isAdmin } from '../auth'
 import { toast } from '../toast'
@@ -35,11 +35,41 @@ const stateMap: Record<string, { cls: string; label: string }> = {
   processing: { cls: 'blue', label: '处理中' },
   stopped: { cls: 'red', label: '已停止' },
   offline: { cls: 'gray', label: '离线' },
+  paused: { cls: 'yellow', label: '已暂停' },
+}
+
+// 状态原因中文映射（IPP/Spooler 通用关键词）
+const reasonMap: Record<string, string> = {
+  'offline-report': '设备离线',
+  'connecting-to-device': '正在连接设备',
+  'media-empty': '缺纸',
+  'media-jam': '卡纸',
+  'media-low': '纸张不足',
+  'toner-low': '墨粉不足',
+  'toner-empty': '无墨粉',
+  'door-open': '舱门打开',
+  'output-bin-full': '出纸盒已满',
+  'marker-supply-low': '耗材不足',
+  'marker-supply-empty': '耗材耗尽',
+  error: '设备错误',
+  paused: '队列已暂停',
+}
+
+function reasonLabel(r: string) {
+  const base = r.replace(/-(report|warning|error)$/, '')
+  return reasonMap[base] || reasonMap[r] || r
 }
 
 function stateInfo(p: any) {
   const s = p.capabilities?.state || ''
   return stateMap[s] || { cls: 'gray', label: s || '未知' }
+}
+function stateReasons(p: any): string[] {
+  return (p.capabilities?.state_reason || []).map(reasonLabel)
+}
+function rejecting(p: any) {
+  // 仅在状态已知时展示「拒绝任务」，避免未知状态误报
+  return !!p.capabilities?.state && p.capabilities?.accepting === false
 }
 function driverLabel(d: string) {
   const m: Record<string, string> = { winspool: 'Windows 系统', cups: 'CUPS 系统', raw: 'RAW 9100', ipp: 'IPP 网络', mock: '模拟' }
@@ -195,7 +225,15 @@ function clientName(id: string) {
   return clients.value.find((c) => c.id === id)?.name || ''
 }
 
-onMounted(load)
+// 列表每 30 秒自动刷新（与后端状态周期同步保持一致）
+let timer: ReturnType<typeof setInterval> | null = null
+onMounted(() => {
+  load()
+  timer = setInterval(load, 30000)
+})
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
 </script>
 
 <template>
@@ -222,7 +260,11 @@ onMounted(load)
             <td class="wrap">{{ p.name }}</td>
             <td>{{ driverLabel(p.driver) }}</td>
             <td>{{ p.is_system ? '系统' : '网络' }}</td>
-            <td><span class="badge" :class="stateInfo(p).cls">{{ stateInfo(p).label }}</span></td>
+            <td>
+              <span class="badge" :class="stateInfo(p).cls" :title="stateReasons(p).join('、')">{{ stateInfo(p).label }}</span>
+              <span v-if="rejecting(p)" class="badge red" style="margin-left: 4px">拒绝任务</span>
+              <div v-if="stateReasons(p).length" class="muted" style="font-size: 12px; margin-top: 2px">{{ stateReasons(p).join('、') }}</div>
+            </td>
             <td>
               <label class="switch">
                 <input type="checkbox" :checked="p.enabled" :disabled="!admin" @change="toggle(p)" />
@@ -318,7 +360,7 @@ onMounted(load)
         <dd><div class="tag-list"><span v-for="r in caps.resolutions || []" :key="r" class="tag">{{ r }}</span><span v-if="!(caps.resolutions || []).length" class="muted">未知</span></div></dd>
         <dt>最大份数</dt><dd>{{ caps.copies_max || '未知' }}</dd>
         <dt v-if="(caps.state_reason || []).length">状态原因</dt>
-        <dd v-if="(caps.state_reason || []).length">{{ caps.state_reason.join('、') }}</dd>
+        <dd v-if="(caps.state_reason || []).length">{{ caps.state_reason.map(reasonLabel).join('、') }}</dd>
       </dl>
     </template>
     <div v-else class="empty">能力查询失败</div>

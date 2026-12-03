@@ -85,9 +85,24 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	defer a.Sched.Stop()
 
-	// 文件 TTL 清理（每 10 分钟）
 	cleanCtx, cleanCancel := context.WithCancel(ctx)
 	defer cleanCancel()
+
+	// 系统打印机状态周期刷新（每 30 秒重新枚举并同步实时状态）
+	go func() {
+		t := time.NewTicker(30 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-cleanCtx.Done():
+				return
+			case <-t.C:
+				a.syncSystemPrinters()
+			}
+		}
+	}()
+
+	// 文件 TTL 清理（每 10 分钟）
 	go func() {
 		t := time.NewTicker(10 * time.Minute)
 		defer t.Stop()
@@ -165,7 +180,7 @@ func (a *App) syncSystemPrinters() {
 			a.Logger.Warn("系统打印机同步失败", "driver", name, "err", err)
 			continue
 		}
-		a.Logger.Info("系统打印机同步", "driver", name, "total", len(detected), "added", added)
+		a.Logger.Debug("系统打印机同步", "driver", name, "total", len(detected), "added", added)
 	}
 }
 

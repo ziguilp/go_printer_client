@@ -170,6 +170,15 @@ func (s *Store) SyncSystemPrinters(detected []DetectedPrinter, driverName string
 		} else {
 			added++
 		}
+		// 每次同步刷新实时状态（其余能力保留缓存，避免枚举开销）。
+		// 驱动未提供状态时不覆盖，禁止伪造。
+		if d.State != "" {
+			p.Capabilities.State = d.State
+			p.Capabilities.StateReason = d.StateReason
+			if d.Accepting != nil {
+				p.Capabilities.Accepting = *d.Accepting
+			}
+		}
 		if err := s.Upsert(p); err != nil {
 			return 0, fmt.Errorf("printer: 同步 %s 失败: %w", d.Name, err)
 		}

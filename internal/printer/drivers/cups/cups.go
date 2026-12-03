@@ -75,7 +75,7 @@ func (d *Driver) Enumerate(ctx context.Context) ([]printer.DetectedPrinter, erro
 	m.AddOperationAttr("requested-attributes",
 		ipp.Keyword("printer-name"), ipp.Keyword("device-uri"),
 		ipp.Keyword("printer-make-and-model"), ipp.Keyword("printer-state"),
-		ipp.Keyword("printer-is-accepting-jobs"))
+		ipp.Keyword("printer-state-reasons"), ipp.Keyword("printer-is-accepting-jobs"))
 	resp, err := c.Do(ctx, m)
 	if err != nil {
 		return nil, fmt.Errorf("cups: 枚举打印机失败: %w", err)
@@ -94,18 +94,78 @@ func (d *Driver) Enumerate(ctx context.Context) ([]printer.DetectedPrinter, erro
 			}
 			return ""
 		}
+		getInt := func(name string) int32 {
+			for _, a := range g.Attributes {
+				if a.Name == name && len(a.Values) > 0 {
+					return a.Values[0].Int()
+				}
+			}
+			return 0
+		}
+		getStrings := func(name string) []string {
+			for _, a := range g.Attributes {
+				if a.Name == name {
+					var out []string
+					for _, v := range a.Values {
+						out = append(out, v.String())
+					}
+					return out
+				}
+			}
+			return nil
+		}
 		name := get("printer-name")
 		if name == "" {
 			continue
 		}
+		accepting := get("printer-is-accepting-jobs") == "true"
+		state, reasons := mapPrinterState(getInt("printer-state"), getStrings("printer-state-reasons"), accepting)
 		out = append(out, printer.DetectedPrinter{
-			Name:      name,
-			DeviceURI: get("device-uri"),
-			Driver:    "cups",
-			MakeModel: get("printer-make-and-model"),
+			Name:        name,
+			DeviceURI:   get("device-uri"),
+			Driver:      "cups",
+			MakeModel:   get("printer-make-and-model"),
+			State:       state,
+			StateReason: reasons,
+			Accepting:   &accepting,
 		})
 	}
 	return out, nil
+}
+
+// mapPrinterState 由 IPP printer-state + state-reasons + accepting 推导有效状态。
+// CUPS 语义要点：设备关机/断线时 printer-state 可能仍为 idle，
+// 必须结合 state-reasons（offline-report / connecting-to-device）判定离线；
+// printer-is-accepting-jobs=false 表示队列被暂停。
+func mapPrinterState(state int32, reasons []string, accepting bool) (string, []string) {
+	clean := make([]string, 0, len(reasons))
+	offline := false
+	for _, r := range reasons {
+		r = strings.TrimSpace(r)
+		if r == "" || r == "none" {
+			continue
+		}
+		// 去掉严重级后缀（-report/-warning/-error）再比较，展示保留原值
+		base := strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(r, "-report"), "-warning"), "-error")
+		if base == "offline" || base == "connecting-to-device" {
+			offline = true
+		}
+		clean = append(clean, r)
+	}
+	switch {
+	case offline:
+		return "offline", clean
+	case !accepting:
+		return "paused", clean
+	case state == ipp.PrinterStopped:
+		return "stopped", clean
+	case state == ipp.PrinterProcessing:
+		return "processing", clean
+	case state == ipp.PrinterIdle:
+		return "idle", clean
+	default:
+		return "", clean // 未知状态如实留空
+	}
 }
 
 // Capabilities 查询打印机能力（Get-Printer-Attributes）。
@@ -124,17 +184,10 @@ func (d *Driver) Capabilities(ctx context.Context, p *printer.Printer) (printer.
 		Sides:       resp.Strings("sides-supported"),
 		Resolutions: resp.Strings("printer-resolution-supported"),
 		MakeModel:   resp.FirstString("printer-make-and-model"),
-		StateReason: resp.Strings("printer-state-reasons"),
 		Accepting:   resp.FirstString("printer-is-accepting-jobs") == "true",
 	}
-	switch resp.FirstInt("printer-state") {
-	case ipp.PrinterIdle:
-		caps.State = "idle"
-	case ipp.PrinterProcessing:
-		caps.State = "processing"
-	case ipp.PrinterStopped:
-		caps.State = "stopped"
-	}
+	caps.State, caps.StateReason = mapPrinterState(resp.FirstInt("printer-state"),
+		resp.Strings("printer-state-reasons"), caps.Accepting)
 	caps.Color = resp.FirstString("color-supported") == "true"
 	return caps, nil
 }

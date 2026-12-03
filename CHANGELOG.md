@@ -2,6 +2,26 @@
 
 本项目遵循语义化版本。格式参考 Keep a Changelog。
 
+## [1.1.1] - 2026-12-03
+
+### Fixed（问题修复）
+- **打印机列表状态不准确**：
+  - 根因 1：CUPS 枚举（CUPS-Get-Printers）请求了 printer-state 却未解析，
+    状态从未入库；列表只展示启动时的陈旧缓存。
+  - 根因 2：状态仅在手动点击「能力详情」时更新，无周期刷新。
+  - 根因 3：CUPS 语义下设备关机/断线时 printer-state 仍可能为 idle，
+    未结合 printer-state-reasons（offline-report/connecting-to-device）
+    与 printer-is-accepting-jobs 判定，导致离线打印机显示「空闲」。
+  - 修复：DetectedPrinter 携带实时状态；CUPS/winspool 枚举即采集并推导
+    有效状态（idle/processing/stopped/offline/paused）；每次同步刷新状态
+    （保留其余能力缓存，驱动未提供状态时不覆盖）；后台每 30 秒自动重新
+    枚举同步；前端列表每 30 秒自动刷新，新增「已暂停/拒绝任务」徽标与
+    状态原因中文展示（缺纸/卡纸/设备离线等）。
+  - 验证：本机 3 台真实打印机（均关机/断线）枚举正确报告 offline，
+    与系统 lpstat「Looking for printer」一致；新增状态映射与同步回归测试。
+  - Windows Spooler 状态位映射同步修正（离线/暂停优先级），
+    真机验证标记 NOT TESTED（见 docs/testing.md）。
+
 ## [1.1.0] - 2026-11-29
 
 ### Changed（需求变更）

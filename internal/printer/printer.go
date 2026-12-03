@@ -92,6 +92,10 @@ type DetectedPrinter struct {
 	Driver    string
 	IsDefault bool
 	MakeModel string
+	// 枚举时一并采集的实时状态（空 State = 驱动无法提供，禁止伪造）。
+	State       string   // idle/processing/stopped/offline/paused
+	StateReason []string // 状态原因（缺纸/卡纸/离线报告等）
+	Accepting   *bool    // 是否接受任务（nil = 未知）
 }
 
 // Driver 是统一打印驱动接口。
