@@ -26,12 +26,21 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+html {
+  /* 禁止 iOS Safari 文本自动缩放：不同页面内容宽度不同会导致整页字号被
+     自动放大/缩小（表现为切换页面后底部导航等固定字号元素变大变小） */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 body {
   font-family: var(--font);
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
   line-height: 1.6;
+  /* 禁止文档级横向溢出：iOS 遇到超宽内容会扩大布局视口（整页缩小），
+     宽表格等一律在 .table-wrap 内部横向滚动 */
+  overflow-x: hidden;
 }
 #app { min-height: 100vh; }
 a { color: var(--primary); text-decoration: none; }
@@ -123,7 +132,7 @@ h3 { font-size: 14px; margin: 0 0 8px; }
 .stat .value.bad { color: var(--danger); }
 .stat .value.run { color: var(--info); }
 
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { color: var(--text-muted); font-size: 12px; font-weight: 600; background: #fafbfc; }
@@ -277,4 +286,9 @@ input:focus, select:focus, textarea:focus {
   .form-row { flex-direction: column; gap: 0; }
   .btn.mobile-lg { width: 100%; padding: 14px 20px; font-size: 16px; }
   h1 { font-size: 18px; }
+  /* iOS 对 font-size<16px 的输入框聚焦时会自动放大整页（且返回后不一定还原），
+     移动端统一 16px 消除该缩放源 */
+  input[type='text'], input[type='password'], input[type='number'], select, textarea {
+    font-size: 16px;
+  }
 }
