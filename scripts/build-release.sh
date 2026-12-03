@@ -8,7 +8,7 @@
 # Windows setup.exe 由 NSIS 在 Windows runner 构建（见 .github/workflows/release.yml）。
 set -e
 cd "$(dirname "$0")/.."
-VERSION="${VERSION:-1.1.1}"
+VERSION="${VERSION:-1.1.2}"
 LDFLAGS="-s -w -X main.version=$VERSION -X main.commit=$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
 mkdir -p dist release
 

@@ -7,6 +7,7 @@ import { toast } from '../toast'
 import { bus } from '../bus'
 import StatusBadge from '../components/StatusBadge.vue'
 import Icon from '../components/Icon.vue'
+import { stateInfo, stateReasons, rejecting, unavailable } from '../printerState'
 
 const printers = ref<any[]>([])
 const printerId = ref('')
@@ -31,6 +32,11 @@ let pollTimer: number | null = null
 const TERMINAL = ['COMPLETED', 'FAILED', 'CANCELLED', 'UNKNOWN']
 const isTerminal = computed(() => job.value && TERMINAL.includes(job.value.status))
 const enabledPrinters = computed(() => printers.value.filter((p) => p.enabled))
+const selectedPrinter = computed(() => enabledPrinters.value.find((p) => p.id === printerId.value) || null)
+// 下拉选项文案：名称 + 实时状态，便于选择
+function optionLabel(p: any) {
+  return `${p.name}（${stateInfo(p).label}）`
+}
 const fileSize = computed(() => {
   if (!file.value) return ''
   const n = file.value.size
@@ -41,7 +47,9 @@ async function loadPrinters() {
   try {
     printers.value = (await get<any[]>('/api/v1/printers')) || []
     if (!printerId.value && enabledPrinters.value.length) {
-      printerId.value = enabledPrinters.value[0].id
+      // 默认优先选状态可用（非离线/停止/暂停）的打印机
+      const ready = enabledPrinters.value.find((p) => !unavailable(p))
+      printerId.value = (ready || enabledPrinters.value[0]).id
     }
   } catch {
     /* 已 toast */
@@ -174,12 +182,16 @@ async function cancelJob() {
   }
 }
 
+// 打印机状态每 30 秒自动刷新（与后端周期同步一致），选择时看到的始终是最新状态
+let printerTimer: number | null = null
 onMounted(() => {
   loadPrinters()
+  printerTimer = window.setInterval(loadPrinters, 30000)
   bus.on('job.status', onJobEvent)
 })
 onUnmounted(() => {
   bus.off('job.status', onJobEvent)
+  if (printerTimer !== null) clearInterval(printerTimer)
   stopPoll()
 })
 </script>
@@ -210,8 +222,19 @@ onUnmounted(() => {
       <label>选择打印机</label>
       <select v-model="printerId">
         <option value="" disabled>请选择打印机</option>
-        <option v-for="p in enabledPrinters" :key="p.id" :value="p.id">{{ p.name }}</option>
+        <option v-for="p in enabledPrinters" :key="p.id" :value="p.id">{{ optionLabel(p) }}</option>
       </select>
+      <!-- 选中打印机的实时状态与原因 -->
+      <div v-if="selectedPrinter" style="margin-top: 6px">
+        <span class="badge" :class="stateInfo(selectedPrinter).cls">{{ stateInfo(selectedPrinter).label }}</span>
+        <span v-if="rejecting(selectedPrinter)" class="badge red" style="margin-left: 4px">拒绝任务</span>
+        <span v-if="stateReasons(selectedPrinter).length" class="muted" style="margin-left: 6px; font-size: 12px">
+          {{ stateReasons(selectedPrinter).join('、') }}
+        </span>
+      </div>
+      <div v-if="selectedPrinter && unavailable(selectedPrinter)" class="alert warning" style="margin-top: 8px">
+        该打印机当前{{ stateInfo(selectedPrinter).label }}，任务可能无法输出，建议改选状态为「空闲」的打印机。
+      </div>
       <div v-if="!enabledPrinters.length" class="hint">暂无可用打印机，请先在「打印机管理」中添加或启用。</div>
     </div>
 

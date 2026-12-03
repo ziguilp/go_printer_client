@@ -6,6 +6,7 @@ import { isAdmin } from '../auth'
 import { toast } from '../toast'
 import Modal from '../components/Modal.vue'
 import Icon from '../components/Icon.vue'
+import { stateMap, reasonLabel, stateInfo, stateReasons, rejecting } from '../printerState'
 
 const admin = isAdmin()
 const printers = ref<any[]>([])
@@ -30,47 +31,6 @@ const aclList = ref<any[]>([])
 const aclNew = reactive({ client_id: '', can_print: true, can_raw: false })
 const clients = ref<any[]>([])
 
-const stateMap: Record<string, { cls: string; label: string }> = {
-  idle: { cls: 'green', label: '空闲' },
-  processing: { cls: 'blue', label: '处理中' },
-  stopped: { cls: 'red', label: '已停止' },
-  offline: { cls: 'gray', label: '离线' },
-  paused: { cls: 'yellow', label: '已暂停' },
-}
-
-// 状态原因中文映射（IPP/Spooler 通用关键词）
-const reasonMap: Record<string, string> = {
-  'offline-report': '设备离线',
-  'connecting-to-device': '正在连接设备',
-  'media-empty': '缺纸',
-  'media-jam': '卡纸',
-  'media-low': '纸张不足',
-  'toner-low': '墨粉不足',
-  'toner-empty': '无墨粉',
-  'door-open': '舱门打开',
-  'output-bin-full': '出纸盒已满',
-  'marker-supply-low': '耗材不足',
-  'marker-supply-empty': '耗材耗尽',
-  error: '设备错误',
-  paused: '队列已暂停',
-}
-
-function reasonLabel(r: string) {
-  const base = r.replace(/-(report|warning|error)$/, '')
-  return reasonMap[base] || reasonMap[r] || r
-}
-
-function stateInfo(p: any) {
-  const s = p.capabilities?.state || ''
-  return stateMap[s] || { cls: 'gray', label: s || '未知' }
-}
-function stateReasons(p: any): string[] {
-  return (p.capabilities?.state_reason || []).map(reasonLabel)
-}
-function rejecting(p: any) {
-  // 仅在状态已知时展示「拒绝任务」，避免未知状态误报
-  return !!p.capabilities?.state && p.capabilities?.accepting === false
-}
 function driverLabel(d: string) {
   const m: Record<string, string> = { winspool: 'Windows 系统', cups: 'CUPS 系统', raw: 'RAW 9100', ipp: 'IPP 网络', mock: '模拟' }
   return m[d] || d
