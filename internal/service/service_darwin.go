@@ -80,7 +80,27 @@ func Uninstall() error {
 	return err
 }
 
+// startTrayIfRegistered 服务启动后联动启动托盘（v1.1.9）。
+// 仅当托盘登录项已注册时生效；kickstart 对已运行的托盘为空操作，幂等。
+// 托盘启动失败不影响服务启动结果。
+func startTrayIfRegistered() {
+	home, _ := os.UserHomeDir()
+	managerPlist := filepath.Join(home, "Library", "LaunchAgents", "com.print-agent.manager.plist")
+	if _, err := os.Stat(managerPlist); err != nil {
+		return
+	}
+	if err := exec.Command("launchctl", "kickstart", guiDomain()+"/com.print-agent.manager").Run(); err == nil {
+		return
+	}
+	// bootout 后标签不在域内，kickstart 找不到，需重新 bootstrap
+	out, err := exec.Command("launchctl", "bootstrap", guiDomain(), managerPlist).CombinedOutput()
+	if err != nil && !strings.Contains(string(out), "already") {
+		_ = exec.Command("launchctl", "load", managerPlist).Run()
+	}
+}
+
 // Start 加载并启动。兼容用户级与系统级（pkg）两种安装位置。
+// 启动成功后联动拉起托盘（若已注册）。
 func Start() error {
 	plist := plistPath()
 	if _, err := os.Stat(plist); err != nil {
@@ -92,6 +112,7 @@ func Start() error {
 	}
 	// 已注册时 kickstart 可直接拉起（含被 Stop/bootout 后重新加载的场景）
 	if err := exec.Command("launchctl", "kickstart", guiDomain()+"/"+launchAgentLabel).Run(); err == nil {
+		startTrayIfRegistered()
 		return nil
 	}
 	// bootstrap 到当前 GUI 会话（macOS 10.10+）
@@ -102,6 +123,7 @@ func Start() error {
 			return fmt.Errorf("service: 启动失败: %s / %s", out, out2)
 		}
 	}
+	startTrayIfRegistered()
 	return nil
 }
 

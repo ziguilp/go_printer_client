@@ -2,6 +2,17 @@
 
 本项目遵循语义化版本。格式参考 Keep a Changelog。
 
+## [1.1.9] - 2026-12-06
+
+### Changed（需求变更）
+- **服务启动联动托盘（macOS）**：`print-agent service start` 成功后，
+  若托盘登录项 `com.print-agent.manager` 已注册则自动拉起托盘
+  （kickstart 优先，bootout 后回退 bootstrap；托盘未注册时静默跳过，
+  托盘启动失败不影响服务启动）。
+  - 手动启动服务命令（pkg 安装）：`/usr/local/print-agent/bin/print-agent service start`
+  - 真机验证：bootout 托盘 + 停止服务后执行 service start，
+    服务与托盘均恢复 running。
+
 ## [1.1.8] - 2026-12-06
 
 ### Changed（需求变更）
