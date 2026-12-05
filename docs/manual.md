@@ -90,8 +90,20 @@ print-agent service uninstall
 
 ## 8. 系统托盘（可选）
 
-`print-agent-manager`（安装包可选组件）：状态显示、打开控制台、二维码、
-复制地址、重启/停止服务。**退出托盘不会停止打印服务。**
+`print-agent-manager`（独立可选程序）：状态栏图标，菜单仅两项——
+**打开 Web 管理页**、**退出**。**退出托盘不会停止打印服务。**
+
+macOS 登录自启（重启后图标自动出现）：将二进制放到稳定路径并注册用户 LaunchAgent：
+
+```bash
+APPDIR="$HOME/Library/Application Support/print-agent"
+mkdir -p "$APPDIR/bin"
+cp bin/print-agent-manager "$APPDIR/bin/"
+# 写入 ~/Library/LaunchAgents/com.print-agent.manager.plist：
+#   Label=com.print-agent.manager，ProgramArguments 指向上面的二进制，
+#   RunAtLoad=true，ProcessType=Interactive（不设 KeepAlive，退出后不再拉起）
+launchctl bootstrap gui/$(id -u) "$HOME/Library/LaunchAgents/com.print-agent.manager.plist"
+```
 
 ## 9. 数据与卸载
 

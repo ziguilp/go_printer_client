@@ -2,6 +2,18 @@
 
 本项目遵循语义化版本。格式参考 Keep a Changelog。
 
+## [1.1.5] - 2026-12-05
+
+### Changed（需求变更）
+- **托盘菜单精简**：仅保留「打开 Web 管理页」与「退出」两项，
+  移除状态轮询/模式显示/二维码/复制地址/启停服务等菜单项
+  （服务启停仍可用 `print-agent service` 命令或 Web 管理页）。
+  退出托盘依旧不停止后台打印服务。
+- **托盘支持开机登录自启（macOS）**：用户 LaunchAgent
+  `com.print-agent.manager`（RunAtLoad，不设 KeepAlive——手动退出后
+  不再拉起，下次登录自动出现图标）。安装步骤见 docs/manual.md 第 8 节。
+  已在本机注册并实测由 launchd 启动运行。
+
 ## [1.1.4] - 2026-12-05
 
 ### Fixed（问题修复）
