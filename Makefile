@@ -1,7 +1,7 @@
 # Print Agent Makefile
 # 核心程序纯 Go 无 cgo，六平台交叉编译无障碍；托盘 Manager 需 cgo（独立构建）。
 
-VERSION ?= 1.1.6
+VERSION ?= 1.1.7
 COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
 LDFLAGS  = -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT)
 GOFLAGS  = -trimpath -ldflags '$(LDFLAGS)'

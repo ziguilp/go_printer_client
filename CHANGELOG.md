@@ -2,6 +2,18 @@
 
 本项目遵循语义化版本。格式参考 Keep a Changelog。
 
+## [1.1.7] - 2026-12-06
+
+### Fixed（问题修复）
+- **macOS 点击状态栏图标无反应**：
+  - 根因：energye/systray v1.0.3 的 macOS 实现默认不把菜单挂载到
+    NSStatusItem（库内 `setMenu` 被注释，改为按需 `create_menu`），
+    托盘程序未显式调用 `CreateMenu()`，导致点击图标无任何反应。
+    该缺陷自托盘首版即存在。
+  - 修复：菜单项添加完成后显式调用 `systray.CreateMenu()`
+    （非 darwin 平台为空操作，不影响 Windows/Linux）。
+  - 验证：本机重启托盘后由用户点击确认菜单弹出（两项菜单）。
+
 ## [1.1.6] - 2026-12-06
 
 ### Added（新增）

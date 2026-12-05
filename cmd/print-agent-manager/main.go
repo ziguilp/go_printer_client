@@ -68,6 +68,10 @@ func onReady() {
 
 	openConsole.Click(func() { openBrowser(baseURL + "/") })
 	quit.Click(func() { systray.Quit() }) // 仅退出托盘，不停止 Core 服务
+
+	// energye/systray 的 macOS 实现默认不挂载菜单（setMenu 被注释），
+	// 必须显式 CreateMenu，否则点击状态栏图标无任何反应。其他平台为空操作。
+	systray.CreateMenu()
 }
 
 func onExit() {}
