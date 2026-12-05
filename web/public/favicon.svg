@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Print Agent 品牌图标：现代扁平风格（与 scripts/gen-icon 几何一致） -->
+  <rect width="1024" height="1024" rx="230" fill="#29ABE2"/>
+  <!-- 打印机：顶部进纸 / 机身 / 出纸 -->
+  <rect x="312" y="250" width="400" height="170" rx="24" fill="#fff"/>
+  <rect x="212" y="388" width="600" height="292" rx="56" fill="#fff"/>
+  <rect x="316" y="578" width="392" height="222" rx="20" fill="#fff"/>
+  <!-- 镂空：出纸口 / 纸张文字线 / 指示灯 -->
+  <rect x="284" y="566" width="456" height="24" rx="12" fill="#29ABE2"/>
+  <rect x="356" y="634" width="312" height="24" rx="12" fill="#29ABE2"/>
+  <rect x="356" y="694" width="232" height="24" rx="12" fill="#29ABE2"/>
+  <circle cx="742" cy="452" r="24" fill="#29ABE2"/>
+  <!-- Wi-Fi 信号（右上扇区，圆头弧线） -->
+  <g stroke="#fff" stroke-width="40" stroke-linecap="round" fill="none">
+    <path d="M 803.2 255.2 A 76 76 0 0 1 863.4 310.3"/>
+    <path d="M 813.6 196.1 A 136 136 0 0 1 921.4 294.8"/>
+    <path d="M 824.0 137.0 A 196 196 0 0 1 979.3 279.3"/>
+  </g>
+  <circle cx="790" cy="330" r="27" fill="#fff"/>
+</svg>

@@ -8,10 +8,8 @@ package main
 
 import (
 	"bytes"
+	_ "embed"
 	"fmt"
-	"image"
-	"image/color"
-	"image/png"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -20,6 +18,18 @@ import (
 
 	"github.com/print-agent/print-agent/internal/config"
 	"github.com/print-agent/print-agent/internal/service"
+)
+
+// 品牌图标（scripts/gen-icon 生成，现代扁平风格）
+var (
+	//go:embed icons/tray-color-32.png
+	trayColor32 []byte
+	//go:embed icons/tray-color-64.png
+	trayColor64 []byte
+	//go:embed icons/tray-template-32.png
+	trayTemplate32 []byte
+	//go:embed icons/tray-template-64.png
+	trayTemplate64 []byte
 )
 
 var baseURL string
@@ -40,11 +50,14 @@ func main() {
 }
 
 func onReady() {
-	icon := makeIcon()
-	if runtime.GOOS == "windows" {
-		systray.SetIcon(wrapICO(icon))
-	} else {
-		systray.SetTemplateIcon(icon, icon)
+	switch runtime.GOOS {
+	case "windows":
+		systray.SetIcon(wrapICO(trayColor32))
+	case "darwin":
+		// 模板图标：macOS 自动适配菜单栏明暗
+		systray.SetTemplateIcon(trayTemplate32, trayTemplate64)
+	default:
+		systray.SetIcon(trayColor64)
 	}
 	systray.SetTitle("Print Agent")
 	systray.SetTooltip("Print Agent 打印服务")
@@ -71,36 +84,6 @@ func openBrowser(url string) {
 		cmd = exec.Command("xdg-open", url)
 	}
 	_ = cmd.Start()
-}
-
-// makeIcon 程序化生成 32x32 打印机图标（PNG，无外部资源依赖）。
-func makeIcon() []byte {
-	const s = 32
-	img := image.NewRGBA(image.Rect(0, 0, s, s))
-	ink := color.RGBA{30, 41, 59, 255}
-	// 机身
-	for y := 12; y < 24; y++ {
-		for x := 4; x < 28; x++ {
-			img.Set(x, y, ink)
-		}
-	}
-	// 顶部进纸
-	for y := 4; y < 12; y++ {
-		for x := 9; x < 23; x++ {
-			img.Set(x, y, ink)
-		}
-	}
-	// 出纸口（白）
-	for y := 18; y < 21; y++ {
-		for x := 8; x < 24; x++ {
-			img.Set(x, y, color.RGBA{255, 255, 255, 255})
-		}
-	}
-	// 指示灯
-	img.Set(25, 15, color.RGBA{34, 197, 94, 255})
-	var buf bytes.Buffer
-	png.Encode(&buf, img)
-	return buf.Bytes()
 }
 
 // wrapICO 将 PNG 包装为 ICO 容器（Windows Vista+ 支持 PNG 压缩 ICO）。

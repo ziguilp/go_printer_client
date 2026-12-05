@@ -2,6 +2,21 @@
 
 本项目遵循语义化版本。格式参考 Keep a Changelog。
 
+## [1.1.6] - 2026-12-06
+
+### Added（新增）
+- **品牌图标（现代扁平风格）**：蓝色圆角方块 + 白色打印机 + Wi-Fi 信号弧，
+  体现局域网无线打印代理定位。
+  - 设计源文件：`web/public/favicon.svg`（矢量）；
+    渲染器 `scripts/gen-icon`（纯 Go 程序化渲染，4x 超采样抗锯齿，
+    同一几何定义输出全部尺寸，无第三方依赖、无 AI 生成水印/噪点）。
+  - Web favicon：SVG + 16/32 PNG + favicon.ico + apple-touch-icon(180)，
+    index.html 已引用，另加 theme-color。
+  - 托盘图标：彩色 32/64（Windows ICO/Linux）+ macOS 单色模板 32/64
+    （黑色+alpha，镂空透明，自动适配菜单栏明暗），go:embed 嵌入 Manager，
+    替换原程序化像素图标。模板图 alpha 通道已程序化验证。
+  - 品牌主视觉：docs/brand/icon-1024.png / icon-512.png。
+
 ## [1.1.5] - 2026-12-05
 
 ### Changed（需求变更）
