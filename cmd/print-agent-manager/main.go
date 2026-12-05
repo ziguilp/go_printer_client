@@ -3,7 +3,7 @@
 // 独立于 Core 构建：systray 在 macOS/Linux 需要 cgo，
 // 不影响 Core 的六平台纯 Go 交叉编译（prod.md 要求）。
 //
-// 重要：退出托盘程序不会停止后台打印服务。
+// 注意（v1.1.8 起）：退出托盘会同时停止后台打印服务。
 package main
 
 import (
@@ -67,7 +67,12 @@ func onReady() {
 	quit := systray.AddMenuItem("退出", "")
 
 	openConsole.Click(func() { openBrowser(baseURL + "/") })
-	quit.Click(func() { systray.Quit() }) // 仅退出托盘，不停止 Core 服务
+	quit.Click(func() {
+		// 按用户要求（v1.1.8）：退出托盘同时停止打印服务。
+		// 服务停止后 Web 管理页不可用，下次登录自启或手动 service start 恢复。
+		_ = service.Stop()
+		systray.Quit()
+	})
 
 	// energye/systray 的 macOS 实现默认不挂载菜单（setMenu 被注释），
 	// 必须显式 CreateMenu，否则点击状态栏图标无任何反应。其他平台为空操作。

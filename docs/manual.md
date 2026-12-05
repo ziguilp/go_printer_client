@@ -91,7 +91,8 @@ print-agent service uninstall
 ## 8. 系统托盘（可选）
 
 `print-agent-manager`（独立可选程序）：状态栏图标，菜单仅两项——
-**打开 Web 管理页**、**退出**。**退出托盘不会停止打印服务。**
+**打开 Web 管理页**、**退出**。**退出托盘会同时停止打印服务**（v1.1.8 起），
+Web 管理页随之不可用；下次登录自启或手动执行 `print-agent service start` 恢复。
 
 macOS 登录自启（重启后图标自动出现）：将二进制放到稳定路径并注册用户 LaunchAgent：
 
