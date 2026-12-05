@@ -2,6 +2,20 @@
 
 本项目遵循语义化版本。格式参考 Keep a Changelog。
 
+## [1.1.4] - 2026-12-05
+
+### Fixed（问题修复）
+- **macOS 服务管理兼容系统级（pkg）安装**：
+  - 根因：pkg 安装包将 LaunchAgent 注册到 `/Library/LaunchAgents/`（系统级），
+    而 `service start/status` 与托盘 Manager 的「重启打印服务」只识别
+    用户级 `~/Library/LaunchAgents/`——导致状态误报 not_installed，
+    托盘重启会停止服务后无法再拉起。
+  - 修复：`Start` 优先 kickstart 已注册标签，用户级 plist 缺失时回退
+    系统级 plist bootstrap；`Status` 同时识别两种安装位置；`Install`
+    检测到系统级安装时不再创建同名用户级项（避免标签冲突）。
+  - 验证：真机实测 `service stop` → 健康检查不可达 → `service start` →
+    running + 健康检查恢复（系统级 pkg 安装环境）。
+
 ## [1.1.3] - 2026-12-03
 
 ### Fixed（问题修复）

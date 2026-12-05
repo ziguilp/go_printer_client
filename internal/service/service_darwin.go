@@ -19,8 +19,17 @@ func plistPath() string {
 	return filepath.Join(home, "Library", "LaunchAgents", launchAgentLabel+".plist")
 }
 
+// systemPlistPath 系统级 LaunchAgent 路径（pkg 安装包注册位置）。
+func systemPlistPath() string {
+	return "/Library/LaunchAgents/" + launchAgentLabel + ".plist"
+}
+
 // Install 安装 LaunchAgent（登录后自动启动，当前用户身份，无需 root）。
+// 若已存在系统级安装（pkg），不重复创建用户级同名项，避免标签冲突。
 func Install() error {
+	if _, err := os.Stat(systemPlistPath()); err == nil {
+		return nil
+	}
 	exe, err := ExecutablePath()
 	if err != nil {
 		return err
@@ -71,16 +80,25 @@ func Uninstall() error {
 	return err
 }
 
-// Start 加载并启动。
+// Start 加载并启动。兼容用户级与系统级（pkg）两种安装位置。
 func Start() error {
-	if _, err := os.Stat(plistPath()); err != nil {
-		return fmt.Errorf("service: 未安装，请先执行 service install")
+	plist := plistPath()
+	if _, err := os.Stat(plist); err != nil {
+		// 用户级未安装：尝试系统级（pkg 安装到 /Library/LaunchAgents）
+		if _, err2 := os.Stat(systemPlistPath()); err2 != nil {
+			return fmt.Errorf("service: 未安装，请先执行 service install")
+		}
+		plist = systemPlistPath()
+	}
+	// 已注册时 kickstart 可直接拉起（含被 Stop/bootout 后重新加载的场景）
+	if err := exec.Command("launchctl", "kickstart", guiDomain()+"/"+launchAgentLabel).Run(); err == nil {
+		return nil
 	}
 	// bootstrap 到当前 GUI 会话（macOS 10.10+）
-	out, err := exec.Command("launchctl", "bootstrap", guiDomain(), plistPath()).CombinedOutput()
+	out, err := exec.Command("launchctl", "bootstrap", guiDomain(), plist).CombinedOutput()
 	if err != nil && !strings.Contains(string(out), "already") {
 		// 回退旧式 load
-		if out2, err2 := exec.Command("launchctl", "load", plistPath()).CombinedOutput(); err2 != nil {
+		if out2, err2 := exec.Command("launchctl", "load", plist).CombinedOutput(); err2 != nil {
 			return fmt.Errorf("service: 启动失败: %s / %s", out, out2)
 		}
 	}
@@ -98,9 +116,11 @@ func Stop() error {
 	return nil
 }
 
-// Status 查询状态。
+// Status 查询状态（用户级或系统级安装均识别）。
 func Status() (string, error) {
-	if _, err := os.Stat(plistPath()); err != nil {
+	_, errUser := os.Stat(plistPath())
+	_, errSys := os.Stat(systemPlistPath())
+	if errUser != nil && errSys != nil {
 		return "not_installed", nil
 	}
 	out, err := exec.Command("launchctl", "print", guiDomain()+"/"+launchAgentLabel).CombinedOutput()
