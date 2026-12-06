@@ -29,4 +29,10 @@ if ! health; then
   done
 fi
 
+# 托盘未运行时一并拉起（覆盖「服务在运行但托盘被退出」的场景，v1.2.1）。
+# kickstart 对已运行托盘为空操作；bootout 后回退 bootstrap。
+UID_NUM=$(id -u)
+launchctl kickstart "gui/$UID_NUM/com.print-agent.manager" >/dev/null 2>&1 || \
+  launchctl bootstrap "gui/$UID_NUM" "$HOME/Library/LaunchAgents/com.print-agent.manager.plist" >/dev/null 2>&1
+
 open "$URL"

@@ -2,6 +2,21 @@
 
 本项目遵循语义化版本。格式参考 Keep a Changelog。
 
+## [1.2.1] - 2026-12-06
+
+### Fixed（问题修复）
+- **「应用程序里出现 2 个 PrintAgent / 2 个 print-agent.service」**：
+  - 根因：并非重复安装——/Applications 实际只有 1 个 App。
+    Spotlight/Finder 搜索把项目构建目录 dist/ 中的中间副本也索引了
+    （组装用 dist/Print Agent.app + 两个 Linux tar 暂存目录里的
+    print-agent.service）。
+  - 修复：删除 dist 中的 App 中间副本；dist/ 放置 .metadata_never_index
+    排除 Spotlight 索引（构建产物不再出现在搜索结果）。
+- **状态栏图标消失**：托盘进程被「退出」停止后，双击 App 只确保服务运行、
+  不会恢复托盘。启动器补充托盘拉起逻辑（kickstart 优先，bootout 后
+  回退 bootstrap），App 成为「服务+托盘」完整恢复入口。
+  本机已更新 /Applications 中的启动器并重启托盘验证。
+
 ## [1.2.0] - 2026-12-06
 
 ### Added（新增）
