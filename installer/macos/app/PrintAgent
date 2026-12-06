@@ -1,0 +1,32 @@
+#!/bin/sh
+# Print Agent.app 启动器：确保服务运行（含托盘联动）后打开 Web 管理页。
+# 服务本体为后台 LaunchAgent，本 App 仅作便捷入口，不常驻。
+BIN=/usr/local/print-agent/bin/print-agent
+CFG="$HOME/Library/Application Support/print-agent/config.json"
+
+# 读取配置端口与 TLS（缺省 17890/http）
+PORT=$(sed -n 's/.*"port"[^0-9]*\([0-9][0-9]*\).*/\1/p' "$CFG" 2>/dev/null | head -1)
+PORT=${PORT:-17890}
+SCHEME=http
+if grep -q '"tls_enabled"[[:space:]]*:[[:space:]]*true' "$CFG" 2>/dev/null; then
+  SCHEME=https
+fi
+URL="$SCHEME://127.0.0.1:$PORT/"
+
+health() {
+  /usr/bin/curl -sk --max-time 2 "$URL/api/v1/health" >/dev/null 2>&1
+}
+
+# 服务未运行则启动（v1.1.9 起 service start 联动拉起托盘）
+if ! health; then
+  [ -x "$BIN" ] && "$BIN" service start >/dev/null 2>&1
+  # 等待服务就绪（最多 15 秒）
+  i=0
+  while [ $i -lt 15 ]; do
+    health && break
+    sleep 1
+    i=$((i + 1))
+  done
+fi
+
+open "$URL"

@@ -2,6 +2,19 @@
 
 本项目遵循语义化版本。格式参考 Keep a Changelog。
 
+## [1.2.0] - 2026-12-06
+
+### Added（新增）
+- **macOS 启动器 App（/Applications/Print Agent.app）**：
+  - pkg 安装后出现在「应用程序」/启动台，带品牌图标（icns 全尺寸）。
+  - 双击行为：检测服务健康 → 未运行则自动 `service start`
+    （v1.1.9 起联动拉起托盘）→ 等待就绪（最多 15 秒）→ 打开 Web 管理页。
+  - 端口/TLS 自动读取用户配置；App 为便捷入口，不常驻进程。
+  - 源文件：installer/macos/app/（Info.plist + 启动脚本），
+    build-pkg.sh 自动组装进 pkg；图标素材 scripts/gen-icon 输出
+    iconset，iconutil 预生成 docs/brand/icon.icns。
+  - 本机已安装并实测启动成功。
+
 ## [1.1.9] - 2026-12-06
 
 ### Changed（需求变更）

@@ -9,7 +9,7 @@ case "$ARCH" in
   arm64) GOARCH=arm64 ;;
   *) echo "不支持的架构: $ARCH"; exit 1 ;;
 esac
-VERSION=1.1.9
+VERSION=1.2.0
 PKGROOT="$(mktemp -d)/payload"
 mkdir -p "$PKGROOT/usr/local/print-agent/bin" "$PKGROOT/usr/local/print-agent/lib" "$PKGROOT/Library/LaunchAgents"
 
@@ -24,6 +24,15 @@ if [ -f "dist/pdfium-darwin-$GOARCH/libpdfium.dylib" ]; then
 fi
 
 cp LICENSE THIRD_PARTY_NOTICES.md "$PKGROOT/usr/local/print-agent/" 2>/dev/null || true
+
+# 启动器 App（/Applications/Print Agent.app）：双击确保服务运行并打开 Web 管理页。
+# icns 为预生成产物（docs/brand/icon.icns，由 scripts/gen-icon + iconutil 生成）。
+APP="$PKGROOT/Applications/Print Agent.app/Contents"
+mkdir -p "$APP/MacOS" "$APP/Resources"
+sed "s|<string>1.2.0</string>|<string>$VERSION</string>|g" installer/macos/app/Info.plist > "$APP/Info.plist"
+cp installer/macos/app/PrintAgent "$APP/MacOS/PrintAgent"
+chmod 755 "$APP/MacOS/PrintAgent"
+cp docs/brand/icon.icns "$APP/Resources/icon.icns"
 
 # 系统级 LaunchAgent（所有用户登录时启动，用户身份运行）
 cat > "$PKGROOT/Library/LaunchAgents/com.print-agent.core.plist" <<EOF

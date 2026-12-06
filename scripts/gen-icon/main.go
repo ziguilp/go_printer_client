@@ -203,4 +203,19 @@ func main() {
 	// 品牌主视觉
 	savePNG("docs/brand/icon-1024.png", render(1024, false))
 	savePNG("docs/brand/icon-512.png", render(512, false))
+
+	// macOS icns 素材（iconutil -c icns 生成 App 图标）
+	iconset := "docs/brand/icon.iconset"
+	for _, s := range []struct {
+		size int
+		name string
+	}{
+		{16, "icon_16x16.png"}, {32, "icon_16x16@2x.png"},
+		{32, "icon_32x32.png"}, {64, "icon_32x32@2x.png"},
+		{128, "icon_128x128.png"}, {256, "icon_128x128@2x.png"},
+		{256, "icon_256x256.png"}, {512, "icon_256x256@2x.png"},
+		{512, "icon_512x512.png"}, {1024, "icon_512x512@2x.png"},
+	} {
+		savePNG(filepath.Join(iconset, s.name), render(s.size, false))
+	}
 }

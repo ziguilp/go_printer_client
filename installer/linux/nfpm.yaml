@@ -3,7 +3,7 @@
 name: print-agent
 arch: ${GOARCH}
 platform: linux
-version: 1.1.9
+version: 1.2.0
 section: utils
 priority: optional
 maintainer: Print Agent Contributors <dev@print-agent.local>
