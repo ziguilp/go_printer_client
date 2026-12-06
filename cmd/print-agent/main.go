@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/print-agent/print-agent/internal/app"
@@ -44,6 +45,15 @@ func main() {
 		showVer    = flag.Bool("version", false, "打印版本并退出")
 	)
 	flag.Parse()
+
+	// 拒绝未知子命令（v1.2.2）：如拼写错误的 "sercie start" 曾被静默当作
+	// 前台运行，产生脱离 launchd 管理的残留进程，导致托盘退出无法停止服务。
+	if flag.NArg() > 0 {
+		fmt.Fprintf(os.Stderr, "未知命令: %s\n", strings.Join(flag.Args(), " "))
+		fmt.Fprintln(os.Stderr, "用法: print-agent [-config path] [-mode local|lan] [-host addr] [-port n] [-data-dir dir]")
+		fmt.Fprintln(os.Stderr, "      print-agent service install|uninstall|start|stop|status|autostart on|off")
+		os.Exit(2)
+	}
 
 	if *showVer {
 		fmt.Printf("Print Agent %s (%s)\n", version, commit)

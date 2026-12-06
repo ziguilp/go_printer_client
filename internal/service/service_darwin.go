@@ -4,10 +4,12 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -135,7 +137,42 @@ func Stop() error {
 			return fmt.Errorf("service: 停止失败: %s / %s", out, out2)
 		}
 	}
+	// 兜底：清理脱离 launchd 的前台残留实例（v1.2.2）
+	stopStrayProcess()
 	return nil
+}
+
+// stopStrayProcess 终止监听服务端口且进程名为 print-agent 的残留进程。
+// 场景：误用命令（如拼写错误的子命令）曾以前台模式启动服务，
+// 该进程不受 launchd 管理，bootout 无法停止它。仅按端口+进程名精确匹配，避免误杀。
+func stopStrayProcess() {
+	port := 17890
+	if b, err := os.ReadFile(filepath.Join(DataDir(), "config.json")); err == nil {
+		var c struct {
+			Port int `json:"port"`
+		}
+		if json.Unmarshal(b, &c) == nil && c.Port > 0 {
+			port = c.Port
+		}
+	}
+	out, err := exec.Command("lsof", "-nP", fmt.Sprintf("-iTCP:%d", port), "-sTCP:LISTEN", "-t").Output()
+	if err != nil {
+		return
+	}
+	for _, s := range strings.Fields(string(out)) {
+		pid, err := strconv.Atoi(s)
+		if err != nil || pid <= 0 {
+			continue
+		}
+		comm, err := exec.Command("ps", "-o", "comm=", "-p", s).Output()
+		if err != nil {
+			continue
+		}
+		if !strings.Contains(filepath.Base(strings.TrimSpace(string(comm))), "print-agent") {
+			continue
+		}
+		_ = exec.Command("kill", "-TERM", s).Run()
+	}
 }
 
 // Status 查询状态（用户级或系统级安装均识别）。

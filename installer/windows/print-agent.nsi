@@ -7,7 +7,7 @@ Unicode true
 !include "LogicLib.nsh"
 
 !define PRODUCT_NAME "Print Agent"
-!define PRODUCT_VERSION "1.2.1"
+!define PRODUCT_VERSION "1.2.2"
 !define PRODUCT_PUBLISHER "Print Agent Contributors"
 !define SERVICE_NAME "PrintAgent"
 
